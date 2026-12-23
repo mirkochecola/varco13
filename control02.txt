@@ -1,0 +1,130 @@
+var gun=6
+var perks=[]
+var maxhp=100
+var points=0
+var grenades=[0,0]
+var throw_time=0.
+var throw_type=0
+var stunned=0.
+var swap_time=0.
+var slot_gun=0
+var weapons=[]
+var old_controls={}
+var pose_id=0
+var stance=0.
+var impact=0.
+var airborne=false
+var pace=0.
+var kick_x=0.
+var dry=0.
+var carrying=false
+var blade
+var slide
+var pump
+var hitbox
+var longarm
+var skin=0
+var reload_duration=1.6
+var walk_amount=0.
+var no_damage=0.
+var close_wall=0.
+var old_pose=0
+var injured_dir=0.
+const GUNS=["M4A1","MP5","M870","AK-47","AUG","M249","COLT 1911"]
+const MAG=[30,30,8,30,30,72,8]
+const DAMAGE=[46,32,28,66,74,60,55]
+const RATE=[.091,.074,.72,.112,.095,.086,.205]
+const LOAD=[1.86,1.63,.57,2.18,1.93,3.8,1.38]
+const KICK=[.037,.031,.072,.054,.04,.05,.058]
+const TIPS=[.52,.345,.617,.56,.54,.645,.168]
+const NAMES=["SOKOLOV","LIN","HADDAD","MOREAU"]
+const ORIGIN=["RUSSIA","CINA","GIORDANIA","FRANCIA"]
+const COLORS=[Color("91a883"),Color("769cac"),Color("c49f63"),Color("8891b3")]
+var primary_color=Color.WHITE
+func backup():
+	weapons[slot_gun]=[gun,ammo,reserve,upgraded]
+func show_gun(id):
+	if is_instance_valid(weapon):
+		weapon.hide()
+		weapon.queue_free()
+	gun=id
+	weapon=g.weapon_scenes[id].instantiate()
+	cam.add_child(weapon)
+	magazine=weapon.find_child("Magazine",true,false)
+	support=weapon.find_child("Support",true,false)
+	slide=weapon.find_child("Slide",true,false)
+	pump=weapon.find_child("Pump",true,false)
+	for mesh in weapon.find_children("*","MeshInstance3D",true,false):
+		mesh.layers=2<<slot
+		mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	muzzle=MeshInstance3D.new()
+	muzzle.mesh=SphereMesh.new()
+	muzzle.mesh.radius=.028
+	muzzle.mesh.height=.088
+	muzzle.layers=2<<slot
+	muzzle.material_override=g.map.mat.amber
+	weapon.add_child(muzzle)
+	muzzle.position=Vector3(0,.067 if id==6 else 0.,-TIPS[id]-.029)
+	muzzle.hide()
+	if is_instance_valid(avatar):
+		if is_instance_valid(longarm):longarm.queue_free()
+		longarm=g.display_gun(avatar,id)
+		longarm.position=Vector3(.089,1.294,-.43)
+		for o in longarm.find_children("*","MeshInstance3D",true,false):o.layers=16<<(1-slot)
+	weapon.visible=not downed
+func equip(id):
+	backup()
+	var existing=-1
+	for i in weapons.size():
+		if weapons[i][0]==id:existing=i
+	if existing>=0:
+		weapons[existing][2]+=3*MAG[id]
+		slot_gun=existing
+	else:
+		if weapons.size()==1:weapons.append([]);slot_gun=1
+		weapons[slot_gun]=[id,MAG[id],MAG[id]*4,false]
+	restore_weapon()
+	g.voices.tell(self,"upgrade")
+func restore_weapon():
+	var rec=weapons[slot_gun]
+	ammo=rec[1]
+	reserve=rec[2]
+	upgraded=rec[3]
+	reloading=0.
+	swap_time=.235
+	aim=0.
+	show_gun(rec[0])
+	g.audio("equip",1.,-10)
+	note(GUNS[gun])
+func swap():
+	if weapons.size()<2:note("SECONDO SLOT LIBERO");return
+	if swap_time>0:return
+	backup()
+	slot_gun=1-slot_gun
+	restore_weapon()
+func change_stance(id):
+	var h=[1.79,1.23,.67][id]
+	if id<pose_id and not g.trace(position+Vector3.UP*.36,position+Vector3.UP*(h+.04),1).is_empty():return
+	pose_id=id
+	hitbox.shape.height=h
+	hitbox.position.y=h*.5
+func consume_ammo():
+	if ammo<=0:
+		if dry<=0:
+			g.voices.tell(self,"empty")
+			dry=2.
+		reload_gun()
+		if not reloading:
+			g.audio("snap",1.3,-13)
+			cooldown=.37
+		return false
+	ammo-=1
+	cooldown=RATE[gun]*(.84 if upgraded else 1.)
+	muzzle.show()
+	flash.light_energy=5.1
+	kicked=minf(kicked+KICK[gun],.094)
+	kick_x+=randf_range(-.005,.005)
+	g.audio("gun"+str(gun),randf_range(.961,1.032),-7,position+Vector3.UP)
+	g.eject(self)
+	return true
+

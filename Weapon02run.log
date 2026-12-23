@@ -1,0 +1,81 @@
+D:\Varco13\studio\Weapon02.py:9: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.new(name);m.use_nodes=True;m.diffuse_color=(*col,1)
+EXPORT 0 [('Receiver', 12795), ('Magazine', 988), ('Grip', 5164), ('Support', 5996)]
+INFO Draco is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_meshopt_bridge.dll
+13:12:03 | INFO: Starting glTF 2.0 export
+13:12:03 | INFO: Extracting primitive: Grip
+13:12:03 | INFO: Primitives created: 6
+13:12:03 | INFO: Extracting primitive: Magazine
+13:12:03 | INFO: Primitives created: 2
+13:12:03 | INFO: Extracting primitive: Receiver
+13:12:03 | INFO: Primitives created: 8
+13:12:03 | INFO: Extracting primitive: Support
+13:12:03 | INFO: Primitives created: 6
+13:12:03 | INFO: Finished glTF 2.0 export in 0.18108057975769043 s
+
+EXPORT 1 [('Receiver', 4698), ('Magazine', 988), ('Grip', 5164), ('Support', 5996)]
+13:12:03 | INFO: Starting glTF 2.0 export
+13:12:03 | INFO: Extracting primitive: Grip.001
+13:12:03 | INFO: Primitives created: 6
+13:12:03 | INFO: Extracting primitive: Magazine.001
+13:12:03 | INFO: Primitives created: 2
+13:12:03 | INFO: Extracting primitive: Receiver.001
+13:12:03 | INFO: Primitives created: 6
+13:12:03 | INFO: Extracting primitive: Support.001
+13:12:03 | INFO: Primitives created: 6
+13:12:03 | INFO: Finished glTF 2.0 export in 0.0678102970123291 s
+
+EXPORT 2 [('Receiver', 3666), ('Pump', 688), ('Magazine', 88), ('Grip', 5164), ('Support', 5996)]
+13:12:04 | INFO: Starting glTF 2.0 export
+13:12:04 | INFO: Extracting primitive: Grip.002
+13:12:04 | INFO: Primitives created: 6
+13:12:04 | INFO: Extracting primitive: Magazine.002
+13:12:04 | INFO: Primitives created: 2
+13:12:04 | INFO: Extracting primitive: Pump
+13:12:04 | INFO: Primitives created: 2
+13:12:04 | INFO: Extracting primitive: Receiver.002
+13:12:04 | INFO: Primitives created: 7
+13:12:04 | INFO: Extracting primitive: Support.002
+13:12:04 | INFO: Primitives created: 6
+13:12:04 | INFO: Finished glTF 2.0 export in 0.10217523574829102 s
+
+EXPORT 3 [('Receiver', 4390), ('Magazine', 988), ('Grip', 5164), ('Support', 5996)]
+13:12:04 | INFO: Starting glTF 2.0 export
+13:12:04 | INFO: Extracting primitive: Grip.003
+13:12:04 | INFO: Primitives created: 6
+13:12:04 | INFO: Extracting primitive: Magazine.003
+13:12:04 | INFO: Primitives created: 2
+13:12:04 | INFO: Extracting primitive: Receiver.003
+13:12:04 | INFO: Primitives created: 8
+13:12:04 | INFO: Extracting primitive: Support.003
+13:12:04 | INFO: Primitives created: 6
+13:12:04 | INFO: Finished glTF 2.0 export in 0.08803820610046387 s
+
+EXPORT 4 [('Receiver', 13590), ('Magazine', 988), ('Grip', 5164), ('Support', 5996)]
+13:12:05 | INFO: Starting glTF 2.0 export
+13:12:05 | INFO: Extracting primitive: Grip.004
+13:12:05 | INFO: Primitives created: 6
+13:12:05 | INFO: Extracting primitive: Magazine.004
+13:12:05 | INFO: Primitives created: 3
+13:12:05 | INFO: Extracting primitive: Receiver.004
+13:12:05 | INFO: Primitives created: 9
+13:12:05 | INFO: Extracting primitive: Support.004
+13:12:05 | INFO: Primitives created: 6
+13:12:05 | INFO: Finished glTF 2.0 export in 0.09633946418762207 s
+
+EXPORT 5 [('Receiver', 12723), ('Magazine', 525), ('Grip', 5164), ('Support', 5996)]
+13:12:06 | INFO: Starting glTF 2.0 export
+13:12:06 | INFO: Extracting primitive: Grip.005
+13:12:06 | INFO: Primitives created: 6
+13:12:06 | INFO: Extracting primitive: Magazine.005
+13:12:06 | INFO: Primitives created: 5
+13:12:06 | INFO: Extracting primitive: Receiver.005
+13:12:06 | INFO: Primitives created: 11
+13:12:06 | INFO: Extracting primitive: Support.005
+13:12:06 | INFO: Primitives created: 6
+13:12:06 | INFO: Finished glTF 2.0 export in 0.0979151725769043 s
+
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit

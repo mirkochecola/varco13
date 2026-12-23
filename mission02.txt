@@ -1,0 +1,233 @@
+const JOBS=["Accendi la radio del deposito","Sintonizza il ricevitore","Elimina il Custode","Raccogli il nucleo","Inserisci il nucleo","Difendi il terminale","Avvia le pompe","Allinea l’antenna","Riattiva l’ospedale","Indossa la tuta NBC","Stabilizza il reattore","Raggiungi il SAS 02","Difendi l’uscita"]
+const TASKS=[6,7,8,10]
+const GATES=[2,5,23,24,25]
+func next_door():
+	if job>=1 and (job>=2 or code[progress]==9) and not map.gate_up:return 2
+	if job>=7:
+		if not map.exit_open:return 5
+		if not map.city_open[0]:return 23
+	if job>=8 and not map.city_open[1]:return 24
+	if job>=10 and not map.city_open[2]:return 25
+	return -1
+func goal():
+	var door=next_door()
+	if door>=0:return "Apri "+title(door)+"  /  %d PT"%price(door)
+	match job:
+		1:return "Sintonizza "+title(code[progress])+"   %d/3"%(progress+1)
+		5:return "Difendi il terminale  %d%%"%int(upload*100./18.)
+		11:if finished<5:return "Supera la quinta ondata"
+		12:return "Resta al SAS  /  %02d s"%ceili(maxf(0.,20.-final_hold))
+	return JOBS[job]
+func marker():
+	var door=next_door()
+	if door>=0:
+		if door<17:return map.STOCK[door]+Vector3.BACK*.64
+		return map.CITY_DOORS[door-23]+Vector3.LEFT*1.25
+	match job:
+		0:return map.STOCK[6]
+		1:return map.STOCK[code[progress]]
+		2:
+			for e in mobs:
+				if is_instance_valid(e) and e.keeper and not e.fallen:return e.position
+		3:if is_instance_valid(core):return core.position
+		4,5:return map.STOCK[10]
+		6,7,8,10:return map.WING_TASKS[TASKS.find(job)]+Vector3.BACK*1.04
+		9:return map.SUIT+Vector3.BACK*1.13
+	return map.STOCK[4]
+func broadcast(msg):
+	for p in players:p.note(msg)
+func advance(n,bonus):
+	job=n
+	for p in players:
+		p.points+=bonus
+		p.note("+%d PT   /   "%bonus+goal().to_upper())
+	audio("power",1.17,-10)
+func price(i):
+	if i>22:return map.CITY_PRICES[i-23]
+	return map.PRICES[i] if i<17 else fx.PRICES[i-17]
+func title(i):
+	if i>22:return map.CITY_NAMES[i-23]
+	if i in [14,15,16]:return OP.GUNS[i-13]
+	return map.PLACES[i] if i<17 else fx.EXTRA_NAMES[i-17]
+func door_open(i):
+	if i==2:return map.gate_up
+	if i==5:return map.exit_open
+	return map.city_open[i-23]
+func open_panel(p,i,split):
+	if door_open(i):return
+	if i==5 and not map.gate_up:return
+	if i==23 and not map.exit_open:p.note("SBLOCCA PRIMA IL SAS 02");return
+	if i>=24 and not map.city_open[i-24]:return
+	if i==25 and not gear:p.note("SERVE LA TUTA NBC DELL’OSPEDALE");return
+	var offer=split_offer.get("door",-1)==i
+	var mate=players[1-p.slot] if players.size()>1 else null
+	var accept=offer and split_offer.actor!=p
+	var buyer=mate if accept else p
+	var fuse=buyer.bag.find(6)
+	var cost=price(i)-(150 if fuse!=null else 0)
+	if mate and split and not accept:
+		if p.points<cost/2:p.note("SERVONO %d PT PER LA QUOTA"%(cost/2));return
+		split_offer={"door":i,"actor":p,"cost":cost,"until":played+22.}
+		broadcast("50/50   /   "+mate.label_name+" CONFERMA A "+title(i))
+		return
+	if accept:
+		if cost!=split_offer.cost or mate.downed:split_offer={};p.note("RIPETERE LA PROPOSTA");return
+		if p.points<cost/2 or mate.points<cost/2:broadcast("SERVONO %d PT A TESTA"%(cost/2));return
+		mate.points-=cost/2
+		p.points-=cost/2
+	else:
+		if p.points<cost:p.note("MANCANO %d PT"%(cost-p.points));return
+		p.points-=cost
+	split_offer={}
+	if fuse!=null:buyer.bag.entries.erase(fuse)
+	if i==2:map.door(true)
+	elif i==5:map.second(true)
+	else:map.open_city(i-23)
+	if i<17:map.signs[i].text="APERTO"
+	broadcast(title(i)+" APERTO"+("   /   −%d A TESTA"%(cost/2) if accept else ""))
+	audio("open",.72,-6)
+func use_station(p,i,split=false):
+	if i in GATES:open_panel(p,i,split);return
+	var cost=price(i)
+	if p.points<cost:p.note("MANCANO %d PT"%(cost-p.points));return
+	var sound_id="loot"
+	match i:
+		0:p.reserve+=90
+		1:
+			if p.hp>=p.maxhp:p.note("SALUTE AL MASSIMO");return
+			p.hp=p.maxhp
+			sound_id="bandage"
+			voices.tell(p,"med")
+		3:
+			if p.upgraded:p.note("POTENZIAMENTO GIÀ ATTIVO");return
+			p.upgraded=true
+			p.ammo=p.capacity()
+			voices.tell(p,"upgrade")
+			p.note("DANNI E CARICATORE AUMENTATI")
+		4:
+			if job!=11 or finished<5 or not map.exit_open:p.note(goal());return
+			if not assembled():p.note("RIUNITE LA SQUADRA ALL’USCITA");return
+			job=12
+			to_spawn+=8+4*players.size()
+			wait=0.
+			broadcast("EVACUAZIONE  /  DIFENDI IL SAS PER 20 S")
+			sound_id="alarm"
+		6:
+			if job==0:advance(1,150)
+			broadcast("  →  ".join(code.map(func(n):return map.PLACES[n])))
+		7,8,9:
+			if job!=1:p.note("RICEVITORE INATTIVO");return
+			if i!=code[progress]:
+				progress=0
+				broadcast("SEGNALE PERSO  /  RIPETI LA SEQUENZA")
+				return
+			progress+=1
+			if progress==3:
+				advance(2,450)
+				special(true)
+				broadcast("CUSTODE RILEVATO")
+			else:broadcast("FREQUENZA AGGANCIATA")
+		10:
+			if job!=4:p.note("SERVE IL NUCLEO DEL CUSTODE");return
+			job=5
+			upload=0.
+			wait=0.
+			to_spawn+=5
+			broadcast("DIFENDI IL TERMINALE  /  18 S")
+		11,12,13,17:
+			if i in p.perks:p.note("GIÀ ATTIVO");return
+			p.perks.append(i)
+			if i==11:p.maxhp=160;p.hp=160
+			p.note(title(i)+"  /  ATTIVO")
+			voices.tell(p,"perk")
+			sound_id="perk"
+		18,19:
+			if p.grenades[i-18]>=4:p.note("LIMITE RAGGIUNTO");return
+			p.grenades[i-18]+=1
+			p.note("+1 "+title(i))
+			sound_id="metal"
+		_:p.equip(i-13 if i<17 else [0,4,5][i-20])
+	p.points-=cost
+	audio(sound_id,1.,-8)
+func gamble(p,roll=-1):
+	if p.points<350:p.note("SERVONO 350 PT");return
+	if box_lock>0 or not roulette.is_empty():return
+	box_lock=3.35
+	p.points-=350
+	if roll<0:roll=randi_range(0,4)
+	var pool=[0,1,2,3,4,5]
+	for entry in p.weapons:pool.erase(entry[0])
+	roulette={"id":-1 if roll==0 else pool.pick_random(),"actor":p,"turns":-1}
+func interaction(p,use,dt):
+	var pressed=use and not p.use_lock and not p.bag.opened
+	var key=settings.key_for(p,"use")
+	for q in players:
+		if q==p or not q.downed:continue
+		if q.position.distance_to(p.position)<2.33 and trace(p.position+Vector3.UP,q.position+Vector3.UP,1).is_empty():
+			p.hint="Tieni "+key+"  /  Soccorso  %d%%"%int(q.rescue*50.)
+			q.rescue+=dt if use else -q.rescue
+			if q.rescue>=2:q.revive()
+			return
+		q.rescue=0.
+	if job==3 and core.position.distance_to(p.position)<2.3:
+		p.hint=key+"   Nucleo"
+		if pressed:core.queue_free();advance(4,200)
+		return
+	if job in TASKS and next_door()<0:
+		var j=TASKS.find(job)
+		if p.position.distance_to(map.WING_TASKS[j])<2.39:
+			p.hint=key+"   "+JOBS[job]
+			if pressed:
+				map.wing_active(j,true)
+				advance(job+1,[550,850,950,1250][j])
+			return
+	if job==9 and p.position.distance_to(map.SUIT)<2.4:
+		p.hint=key+"   Tute NBC  /  squadra"
+		if pressed:
+			gear=true
+			map.suit_taken(true)
+			advance(10,1000)
+		return
+	var nearest=-1
+	var radius=2.24
+	for i in 26:
+		if i in GATES and door_open(i):continue
+		if (i in [5,9,10,12,13,16] and not map.gate_up) or (i==4 and not map.exit_open):continue
+		if i in [7,8,9] and job>1:continue
+		if i==6 and job>1 or i==10 and job>4:continue
+		if i==20 and not map.city_open[0] or i==21 and not map.city_open[1] or i==22 and not map.city_open[2]:continue
+		var pt=map.STOCK[i] if i<17 else (fx.EXTRA[i-17] if i<23 else map.CITY_DOORS[i-23])
+		var dist=p.position.distance_to(pt)
+		if dist<radius:nearest=i;radius=dist
+	if nearest>=0:
+		var i=nearest
+		var cost=price(i)-(150 if i in GATES and p.bag.find(6)!=null else 0)
+		p.hint=key+"   "+title(i)+("    %d PT"%cost if cost>0 else "")
+		if i in [11,12,13,17]:p.hint+="   /   "+["+60 salute","Corsa e ricarica","+32% danni","Recupero salute"][[11,12,13,17].find(i)]
+		if i in GATES and players.size()==2:
+			if split_offer.get("door",-1)==i and split_offer.actor!=p:p.hint=key+"   Conferma 50/50   /   %d PT"%(split_offer.cost/2)
+			else:p.hint+="    •    "+settings.key_for(p,"aim")+" + "+key+"   50/50"
+		if pressed:use_station(p,i,p.old_controls.get("aim",false))
+		return
+	if p.position.distance_to(map.case_model.position)<2.33:
+		p.hint=key+"   Cassa ignota   /   350 PT" if box_lock<=0 else "ESTRAZIONE IN CORSO"
+		if pressed:gamble(p)
+		return
+	for o in supplies:
+		if (p.position+Vector3.UP*.86).distance_to(o.node.position)>2.16:continue
+		p.hint=key+"   Raccogli   /   "+BAG.NAMES[o.id]
+		if pressed:
+			if p.bag.pickup(o.id):
+				supplies.erase(o)
+				o.node.queue_free()
+				audio("loot",.79+.085*o.id,-9)
+				voices.tell(p,"loot")
+				p.note("+ "+BAG.NAMES[o.id])
+			else:p.note("ZAINO PIENO")
+		return
+func assembled():
+	return players.all(func(p):return not p.downed and p.position.distance_to(map.STOCK[4])<4.4)
+func throw_grenade(p,id):fx.toss(p,id)
+func eject(p):fx.casing(p)
+func impact_at(shot):fx.impact(shot)
+

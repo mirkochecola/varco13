@@ -1,0 +1,151 @@
+func tick(dt):
+	var c=controls()
+	var block_input=bag.opened or downed or stunned>1.3
+	if block_input:c={"move":Vector2.ZERO,"look":Vector2.ZERO,"fire":false,"aim":false,"reload":false,"use":false,"run":false,"lamp":false}
+	var press={}
+	for k in ["jump","prone","crouch","frag","stun","switch","melee","fire"]:
+		press[k]=c.get(k,false) and not old_controls.get(k,false)
+	old_controls=c.duplicate()
+	for k in ["melee","display_time","hit","cooldown","dry","swap_time","throw_time","stunned"]:
+		set(k,maxf(0.,get(k)-dt))
+	no_damage+=dt
+	if not downed:
+		bag.tick(dt)
+		if 17 in perks and no_damage>5 and hp<maxhp and int(no_damage*7)!=int((no_damage-dt)*7):hp+=1
+	if press.switch:swap()
+	if press.crouch:change_stance(0 if pose_id==1 else 1)
+	if press.prone:change_stance(0 if pose_id==2 else 2)
+	if press.jump and is_on_floor():
+		if pose_id:change_stance(0)
+		else:
+			velocity.y=5.1
+			g.audio("step",.81,-12,position)
+	if throw_time<=0 and (press.frag or press.stun):
+		var id=int(press.stun)
+		if grenades[id]>0:
+			grenades[id]-=1
+			throw_type=id
+			throw_time=.64
+			reloading=0.
+			g.audio("equip",1.3,-10)
+		else:note("GRANATE ESAURITE")
+	if throw_time<=.32 and throw_time+dt>.32:g.throw_grenade(self,throw_type)
+	if press.melee and melee<=0 and throw_time<=0:
+		melee=.59
+		reloading=0.
+		g.audio("swish",1.,-9,position)
+	if melee<=.38 and melee+dt>.38:
+		var distance=2.31
+		var target=null
+		for e in g.mobs:
+			var delta=e.position-position
+			delta.y=0
+			if not e.fallen and delta.length()<distance and (-basis.z).dot(delta.normalized())>.49 and g.trace(position+Vector3.UP,e.position+Vector3.UP,1).is_empty():
+				target=e
+				distance=delta.length()
+		if target:
+			target.hurt(self,92,false,target.position+Vector3.UP*1.14)
+			g.audio("hit",1.21,-4,position)
+	hurt=maxf(0,hurt-dt*1.29)
+	flash.light_energy=maxf(0,flash.light_energy-dt*109.)
+	if flash.light_energy<3:muzzle.hide()
+	if c.look.length()>.01:turn(c.look*Vector2(2.56,1.84)*dt*(1.-aim*.58))
+	rotation.y=yaw
+	sprint=c.run and not c.aim and not c.fire and c.move.length()>.05 and pose_id==0
+	var move=c.move.limit_length()
+	var speed=[(7.46 if 12 in perks else 6.42) if sprint else (2.43 if c.aim else 4.12),2.18,1.09][pose_id]
+	var dest=basis*Vector3(move.x,0,move.y)*speed*(.34 if stunned>0 else 1.)
+	velocity.x=move_toward(velocity.x,dest.x,dt*(34. if is_on_floor() else 9.))
+	velocity.z=move_toward(velocity.z,dest.z,dt*(34. if is_on_floor() else 9.))
+	velocity.y=maxf(-18.,velocity.y-dt*16.8)
+	if not is_on_floor():airborne=true
+	move_and_slide()
+	if is_on_floor() and airborne:
+		impact=.088
+		airborne=false
+		g.audio("step",.79,-12,position)
+	impact=move_toward(impact,0.,dt*.5)
+	stance=move_toward(stance,float(pose_id),dt*4.8)
+	var ground_speed=Vector2(velocity.x,velocity.z).length()
+	moving=lerpf(moving,clampf(ground_speed/4.,0,1) if is_on_floor() else 0.,dt*10.)
+	pace=move_toward(pace,1. if sprint else 0.,dt*6.8)
+	var old=stride
+	stride+=dt*(10.15+pace*3.4)*moving
+	if int(stride/PI)>int(old/PI):g.audio("step",randf_range(.85,1.17),-16+pace*2.,position)
+	aim=move_toward(aim,1. if c.aim and not block_input and reloading<=0 and throw_time<=0 and melee<=0 and swap_time<=0 else 0.,dt*(8. if gun==6 else 5.86))
+	sway=sway.lerp(Vector2.ZERO,minf(1.,dt*10.))
+	kicked=move_toward(kicked,0.,dt*.37)
+	kick_x=move_toward(kick_x,0.,dt*.031)
+	pose(dt,move.x)
+	hint=""
+	if downed:return
+	if c.lamp and not torch_lock:
+		torch.visible=not torch.visible
+		g.audio("snap",1.38,-17)
+	torch_lock=c.lamp
+	if c.reload and not reload_lock and not melee and not throw_time:reload_gun()
+	reload_lock=c.reload
+	if reloading>0:
+		if gun==2 and c.fire and ammo:reloading=0.;return
+		var before=reloading
+		reloading=maxf(0.,reloading-dt*(1.6 if 12 in perks else 1.))
+		if before>reload_duration*.37 and reloading<=reload_duration*.37:g.audio("snap",1.,-7)
+		if reloading<=0:
+			var n=mini(1 if gun==2 else capacity()-ammo,reserve)
+			ammo+=n
+			reserve-=n
+			g.audio("equip",1.42,-12)
+			if gun==2 and ammo<capacity() and reserve>0:reload_gun()
+	elif c.fire and cooldown<=0 and melee<=0 and throw_time<=0 and swap_time<=0:
+		shoot()
+	g.interaction(self,c.use,dt)
+	use_lock=c.use
+
+func pose(dt,strafe):
+	var b=(1.-aim*.87)*(1. if g.shake else .13)
+	bob=lerpf(bob,strafe*.03,dt*6.)
+	cam.fov=lerpf(53. if g.players.size()>1 else 70.,41. if g.players.size()>1 else 53.,aim)+pace*3.5
+	var crouch=clampf(stance,0.,1.)
+	var prone=clampf(stance-1.,0.,1.)
+	var shake=sin(stride*2.)*moving
+	var height=1.53-.48*crouch-.62*prone
+	cam.position=position+Vector3(0.,.42 if downed else height+shake*.022*b-impact,0.)
+	cam.rotation=Vector3(pitch+kicked*.37+sin(stride)*moving*.008*b,yaw+kick_x,(-bob+sin(stride)*.017*moving)*b+(.25 if downed else 0.)+sin(g.t*7.)*minf(stunned,.2)*.2)
+	if avatar and not downed:
+		avatar.position.y=-.44*crouch+.59*prone+shake*.025
+		avatar.rotation.x=prone*1.46+crouch*.081
+		avatar.position.z=prone*.75
+		partner_mark.position.y=height+.46
+		var clip="Rush" if moving>.1 else "Listen"
+		if operator_anim.current_animation!=clip:operator_anim.play(clip,.21)
+		operator_anim.speed_scale=.75+pace*.55
+	var rp=1.-reloading/reload_duration
+	var dip=sin(rp*PI)
+	var high=Vector3(.095,-.177,-.396) if gun==6 else Vector3(.162,-.227,-.488)
+	if g.players.size()>1:high.y+=.018
+	var near=g.trace(cam.position,cam.position-cam.global_basis.z*.77,1)
+	close_wall=move_toward(close_wall,1. if not near.is_empty() and not aim and not cooldown else 0.,dt*6.)
+	var run=pace*(1.-aim)
+	var draw_back=clampf(swap_time/.235,0.,1.)
+	var wave=Vector3(sin(stride)*.015*moving-sway.x+bob,-sway.y-.011*shake+.0024*sin(g.t*2.7),.015*sin(stride+.33)*moving)*b
+	weapon.position=high.lerp(Vector3(0,-.097,-.40 if gun==6 else -.479),aim)+wave+Vector3(.048*dip-.079*run,-.033*dip-.052*run-impact-.26*draw_back-.26*sin(throw_time/.64*PI),kicked+.086*close_wall+.039*run)
+	weapon.rotation=Vector3(kicked*.97-.046*b+.22*dip-.52*draw_back-.56*close_wall-.09*run,.107*(1.-aim)-dip*.42+.47*run+kick_x,.044*b+dip*.81+.47*run+sin(stride)*.047*run)
+	var mag_down=pow(maxf(0.,sin(clampf((rp-.08)*1.39,0.,1.)*PI)),2.)
+	if magazine:magazine.position=Vector3(-.052*mag_down,-.254*mag_down,.044*mag_down) if gun!=2 else Vector3.ZERO
+	var cycle=sin(PI*clampf((.64-cooldown)/.47,0,1)) if gun==2 else 0.
+	if support:support.position=Vector3(.06*dip,-.185*mag_down,.132*dip+cycle*.095)
+	if slide:slide.position.z=.043*maxf(0.,kicked/.058 if ammo else 1.-dip)
+	if pump:pump.position.z=.095*cycle
+	blade.visible=melee>0 and not downed
+	weapon.visible=not blade.visible and not downed
+	if blade.visible:
+		var u=(.59-melee)/.59
+		var lunge=smoothstep(.04,.37,u)*(1.-smoothstep(.41,1.,u))
+		blade.position=Vector3(.31-.145*lunge,-.32+.215*lunge,-.31-.38*lunge)
+		blade.rotation=Vector3(-.14*lunge,.27-.2*lunge,-.6+.58*lunge)
+	lens.set_shader_parameter("strength",1. if g.shake else .08)
+	lens.set_shader_parameter("hurt",hurt)
+	lens.set_shader_parameter("dazzle",minf(.96,stunned*.6))
+	lens.set_shader_parameter("night",.39 if downed else 0.)
+	lens.set_shader_parameter("tick",g.t)
+
