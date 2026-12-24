@@ -1,5 +1,7 @@
 #include "VarcoChaser.h"
 #include "VarcoOperator.h"
+#include "NavigationSystem.h"
+#include "NavigationPath.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -36,7 +38,18 @@ void AVarcoChaser::Tick(float Dt){
  CachedTarget=Target;}
  if(!Target)return;
  FVector Delta=Target->GetActorLocation()-GetActorLocation(); Delta.Z=0;
- if(Delta.SizeSquared()>FMath::Square(140.f)){AddMovementInput(Delta.GetSafeNormal(),1.f,true);return;}
+ if(Delta.SizeSquared()>FMath::Square(140.f)){
+ PathClock-=Dt;
+ if(PathClock<=0){
+ PathClock=.65f+FMath::FRandRange(0.f,.2f);Route.Reset();RouteIndex=0;
+ if(auto* Path=UNavigationSystemV1::FindPathToLocationSynchronously(this,GetActorLocation(),Target->GetActorLocation(),this)){
+ if(Path->IsValid()&&!Path->IsPartial()){Route=Path->PathPoints;RouteIndex=1;}
+ }
+ }
+ while(Route.IsValidIndex(RouteIndex)&&FVector::DistSquared2D(GetActorLocation(),Route[RouteIndex])<FMath::Square(65.f))++RouteIndex;
+ if(Route.IsValidIndex(RouteIndex)){Delta=Route[RouteIndex]-GetActorLocation();Delta.Z=0;}
+ AddMovementInput(Delta.GetSafeNormal(),1.f,true);return;
+ }
  if(AttackCooldown>0)return;
  FHitResult Hit; FCollisionQueryParams Params;Params.AddIgnoredActor(this);
  if(GetWorld()->LineTraceSingleByChannel(Hit,GetActorLocation(),Target->GetActorLocation(),ECC_Visibility,Params) && Hit.GetActor()!=Target)return;
