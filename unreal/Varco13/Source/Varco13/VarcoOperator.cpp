@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "VarcoSurvival.h"
 #include "VarcoGate.h"
+#include "VarcoFusionStation.h"
 #include "VarcoPowerSwitch.h"
 #include "VarcoPerkMachine.h"
 #include "VarcoNBCStation.h"
@@ -66,12 +67,12 @@ void AVarcoOperator::Fire(){
  for(auto& Target:Targets)if(auto* E=Target.Get()){
  FHitResult Cover;FCollisionQueryParams Check;Check.AddIgnoredActor(this);Check.AddIgnoredActor(E);
  if(!GetWorld()->LineTraceSingleByChannel(Cover,Center-ShotDirection*5.f,E->GetActorLocation(),ECC_Visibility,Check))
- E->ReceiveShot(this,650.f*(Perks.Contains(13)?1.32f:1.f),false);
+ E->ReceiveShot(this,650.f*DamageMultiplier(),false);
  }
  return;
  }
  if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+ShotDirection*6400,ECC_Visibility,Params)){
- if(AVarcoInfected* Enemy=Cast<AVarcoInfected>(Hit.GetActor())) {const bool bHeadshot=Hit.ImpactPoint.Z>Enemy->GetActorLocation().Z+45.f;Enemy->ReceiveShot(this,UVarcoEconomy::Weapon(GunId).Damage*(Perks.Contains(13)?1.32f:1.f),bHeadshot);}
+ if(AVarcoInfected* Enemy=Cast<AVarcoInfected>(Hit.GetActor())) {const bool bHeadshot=Hit.ImpactPoint.Z>Enemy->GetActorLocation().Z+45.f;Enemy->ReceiveShot(this,UVarcoEconomy::Weapon(GunId).Damage*DamageMultiplier(),bHeadshot);}
  }
 }
 void AVarcoOperator::Reload(){if(!bDowned && Ammo<UVarcoEconomy::Weapon(GunId).Magazine && Reserve>0 && !GetWorldTimerManager().IsTimerActive(ReloadTimer))GetWorldTimerManager().SetTimer(ReloadTimer,this,&AVarcoOperator::FinishReload,UVarcoEconomy::Weapon(GunId).Reload/(Perks.Contains(12)?1.6f:1.f),false);}
@@ -86,7 +87,7 @@ void AVarcoOperator::Interact(){
  FHitResult Hit; FCollisionQueryParams Params;Params.AddIgnoredActor(this);
  FVector Start=Camera->GetComponentLocation();
  if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*250,ECC_Visibility,Params))
- {if(auto* Gate=Cast<AVarcoGate>(Hit.GetActor()))Gate->Purchase(this); else if(Cast<AVarcoMysteryBox>(Hit.GetActor()))BuyMysteryWeapon();else if(auto* Panel=Cast<AVarcoPowerSwitch>(Hit.GetActor()))Panel->Activate();else if(auto* Machine=Cast<AVarcoPerkMachine>(Hit.GetActor()))Machine->Purchase(this);else if(auto* Locker=Cast<AVarcoNBCStation>(Hit.GetActor()))Locker->Equip(this);else if(auto* Station=Cast<AVarcoMissionStation>(Hit.GetActor()))Station->Interact(this);}
+ {if(auto* Gate=Cast<AVarcoGate>(Hit.GetActor()))Gate->Purchase(this); else if(Cast<AVarcoMysteryBox>(Hit.GetActor()))BuyMysteryWeapon();else if(auto* Fusion=Cast<AVarcoFusionStation>(Hit.GetActor()))Fusion->Purchase(this);else if(auto* Panel=Cast<AVarcoPowerSwitch>(Hit.GetActor()))Panel->Activate();else if(auto* Machine=Cast<AVarcoPerkMachine>(Hit.GetActor()))Machine->Purchase(this);else if(auto* Locker=Cast<AVarcoNBCStation>(Hit.GetActor()))Locker->Equip(this);else if(auto* Station=Cast<AVarcoMissionStation>(Hit.GetActor()))Station->Interact(this);}
 }
 bool AVarcoOperator::UseItem(int32 Index){
  if(bDowned||!Inventory||!Inventory->Items.IsValidIndex(Index))return false;
@@ -102,13 +103,13 @@ bool AVarcoOperator::UseItem(int32 Index){
  }return Inventory->RemoveItem(Index);
 }
 
-FString AVarcoOperator::WeaponName() const{return UVarcoEconomy::Weapon(GunId).Name;}
+FString AVarcoOperator::WeaponName() const{return UVarcoEconomy::Weapon(GunId).Name+(FusionLevel>0?FString::Printf(TEXT(" +%d"),FusionLevel):FString());}
 bool AVarcoOperator::EquipWeapon(int32 Id){
  if(bDowned||Id<0||Id>=8)return false;
  GetWorldTimerManager().ClearTimer(ReloadTimer);
  auto Stats=UVarcoEconomy::Weapon(Id);
  if(GunId==Id){Reserve+=Stats.Magazine*3;return true;}
- StopFire(); if(OtherGun==INDEX_NONE){OtherGun=GunId;OtherAmmo=Ammo;OtherReserve=Reserve;} else if(OtherGun==Id){SwitchWeapon();return true;} GunId=Id;Ammo=Stats.Magazine;Reserve=Id==7?12:Stats.Magazine*4;return true;
+ StopFire(); if(OtherGun==INDEX_NONE){OtherGun=GunId;OtherAmmo=Ammo;OtherReserve=Reserve;OtherFusionLevel=FusionLevel;} else if(OtherGun==Id){SwitchWeapon();return true;} GunId=Id;FusionLevel=0;Ammo=Stats.Magazine;Reserve=Id==7?12:Stats.Magazine*4;return true;
 }
 bool AVarcoOperator::BuyMysteryWeapon(){
  if(bDowned||Points<950)return false;
@@ -123,7 +124,7 @@ void AVarcoOperator::StopFire(){GetWorldTimerManager().ClearTimer(FireTimer);}
 void AVarcoOperator::SwitchWeapon(){
  if(bDowned||OtherGun==INDEX_NONE)return;
  StopFire();GetWorldTimerManager().ClearTimer(ReloadTimer);
- Swap(GunId,OtherGun);Swap(Ammo,OtherAmmo);Swap(Reserve,OtherReserve);
+ Swap(GunId,OtherGun);Swap(Ammo,OtherAmmo);Swap(Reserve,OtherReserve);Swap(FusionLevel,OtherFusionLevel);
 }
 
 void AVarcoOperator::EndInteract(){GetWorldTimerManager().ClearTimer(ReviveTimer);ReviveTarget.Reset();}
@@ -186,3 +187,6 @@ bool AVarcoOperator::ClaimDepotWallet(){
  if(!UGameplayStatics::SaveGameToSlot(S,TEXT("Varco13"),0))return false;
  Award(Amount);return true;
 }
+
+float AVarcoOperator::DamageMultiplier() const {const float M[]={1.f,2.f,3.f,4.5f};return M[FMath::Clamp(FusionLevel,0,3)]*(Perks.Contains(13)?1.32f:1.f);}
+bool AVarcoOperator::UpgradeWeapon(){const int32 Cost[]={5000,15000,30000};if(bDowned||FusionLevel<0||FusionLevel>=3||Points<Cost[FusionLevel])return false;Points-=Cost[FusionLevel];++FusionLevel;return true;}
