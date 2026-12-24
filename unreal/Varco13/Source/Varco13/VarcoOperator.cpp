@@ -4,6 +4,7 @@
 #include "VarcoSurvival.h"
 #include "VarcoGate.h"
 #include "VarcoPowerSwitch.h"
+#include "VarcoPerkMachine.h"
 #include "VarcoMysteryBox.h"
 #include "VarcoInfected.h"
 #include "Camera/CameraComponent.h"
@@ -15,6 +16,7 @@
 #include "TimerManager.h"
 #include "Kismet/GameplayStatics.h"
 AVarcoOperator::AVarcoOperator(){
+ PrimaryActorTick.bCanEverTick=true;
  Survival=CreateDefaultSubobject<UVarcoSurvival>(TEXT("Survival"));
  Inventory=CreateDefaultSubobject<UVarcoInventory>(TEXT("Inventory"));
  Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
@@ -53,7 +55,7 @@ void AVarcoOperator::Reload(){if(!bDowned && Ammo<UVarcoEconomy::Weapon(GunId).M
 void AVarcoOperator::FinishReload(){if(bDowned)return; int32 N=FMath::Min(UVarcoEconomy::Weapon(GunId).Magazine-Ammo,Reserve); Ammo+=N; Reserve-=N;}
 void AVarcoOperator::Award(int32 Value){Points+=Value;}
 float AVarcoOperator::TakeDamage(float Damage, FDamageEvent const& Event,AController* Instigator,AActor* Causer){
- if(bDowned)return 0; float Incoming=FMath::Max(0.f,Damage); float Absorbed=FMath::Min(Shield,Incoming); Shield-=Absorbed; float Applied=FMath::Clamp(Incoming-Absorbed,0.f,Health); Health-=Applied; if(Health<=0){bDowned=true;EndInteract();StopFire();GetWorldTimerManager().ClearTimer(ReloadTimer);GetCharacterMovement()->DisableMovement();}return Applied;
+ if(bDowned)return 0; float Incoming=FMath::Max(0.f,Damage); float Absorbed=FMath::Min(Shield,Incoming); Shield-=Absorbed;if(Incoming>0)LastDamageTime=GetWorld()->GetTimeSeconds(); float Applied=FMath::Clamp(Incoming-Absorbed,0.f,Health); Health-=Applied; if(Health<=0){bDowned=true;Perks.Reset();MaxHealth=100;Walk();EndInteract();StopFire();GetWorldTimerManager().ClearTimer(ReloadTimer);GetCharacterMovement()->DisableMovement();}return Applied;
 }
 void AVarcoOperator::Interact(){
  if(bDowned)return;
@@ -61,7 +63,7 @@ void AVarcoOperator::Interact(){
  FHitResult Hit; FCollisionQueryParams Params;Params.AddIgnoredActor(this);
  FVector Start=Camera->GetComponentLocation();
  if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*250,ECC_Visibility,Params))
- {if(auto* Gate=Cast<AVarcoGate>(Hit.GetActor()))Gate->Purchase(this); else if(Cast<AVarcoMysteryBox>(Hit.GetActor()))BuyMysteryWeapon();else if(auto* Panel=Cast<AVarcoPowerSwitch>(Hit.GetActor()))Panel->Activate();}
+ {if(auto* Gate=Cast<AVarcoGate>(Hit.GetActor()))Gate->Purchase(this); else if(Cast<AVarcoMysteryBox>(Hit.GetActor()))BuyMysteryWeapon();else if(auto* Panel=Cast<AVarcoPowerSwitch>(Hit.GetActor()))Panel->Activate();else if(auto* Machine=Cast<AVarcoPerkMachine>(Hit.GetActor()))Machine->Purchase(this);}
 }
 bool AVarcoOperator::UseItem(int32 Index){
  if(bDowned||!Inventory||!Inventory->Items.IsValidIndex(Index))return false;
@@ -110,3 +112,5 @@ void AVarcoOperator::CompleteRevive(){
 }
 
 bool AVarcoOperator::BuyPerk(int32 Id){int32 Price=UVarcoEconomy::PerkPrice(Id);if(bDowned||Price<0||Points<Price||Perks.Contains(Id))return false;Points-=Price;Perks.Add(Id);if(Id==11){MaxHealth=160;Health=160;}return true;}
+
+void AVarcoOperator::Tick(float DeltaSeconds){Super::Tick(DeltaSeconds);if(!bDowned&&Perks.Contains(17)&&GetWorld()->GetTimeSeconds()-LastDamageTime>=5.0)Health=FMath::Min(MaxHealth,Health+7.f*DeltaSeconds);}
