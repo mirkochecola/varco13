@@ -9,6 +9,7 @@
 #include "Components/InputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "TimerManager.h"
 #include "Kismet/GameplayStatics.h"
 AVarcoOperator::AVarcoOperator(){
@@ -49,10 +50,12 @@ void AVarcoOperator::Reload(){if(!bDowned && Ammo<UVarcoEconomy::Weapon(GunId).M
 void AVarcoOperator::FinishReload(){if(bDowned)return; int32 N=FMath::Min(UVarcoEconomy::Weapon(GunId).Magazine-Ammo,Reserve); Ammo+=N; Reserve-=N;}
 void AVarcoOperator::Award(int32 Value){Points+=Value;}
 float AVarcoOperator::TakeDamage(float Damage, FDamageEvent const& Event,AController* Instigator,AActor* Causer){
- if(bDowned)return 0; float Incoming=FMath::Max(0.f,Damage); float Absorbed=FMath::Min(Shield,Incoming); Shield-=Absorbed; float Applied=FMath::Clamp(Incoming-Absorbed,0.f,Health); Health-=Applied; if(Health<=0){bDowned=true;GetCharacterMovement()->DisableMovement();}return Applied;
+ if(bDowned)return 0; float Incoming=FMath::Max(0.f,Damage); float Absorbed=FMath::Min(Shield,Incoming); Shield-=Absorbed; float Applied=FMath::Clamp(Incoming-Absorbed,0.f,Health); Health-=Applied; if(Health<=0){bDowned=true;StopFire();GetWorldTimerManager().ClearTimer(ReloadTimer);GetCharacterMovement()->DisableMovement();}return Applied;
 }
 void AVarcoOperator::Interact(){
- if(bDowned)return; FHitResult Hit; FCollisionQueryParams Params;Params.AddIgnoredActor(this);
+ if(bDowned)return;
+ for(TActorIterator<AVarcoOperator> It(GetWorld());It;++It){auto* Ally=*It; if(Ally!=this && Ally->bDowned && FVector::DistSquared(GetActorLocation(),Ally->GetActorLocation())<FMath::Square(180.f)){Ally->bDowned=false;Ally->Health=50;Ally->GetCharacterMovement()->SetMovementMode(MOVE_Walking);return;}}
+ FHitResult Hit; FCollisionQueryParams Params;Params.AddIgnoredActor(this);
  FVector Start=Camera->GetComponentLocation();
  if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*250,ECC_Visibility,Params))
  {if(auto* Gate=Cast<AVarcoGate>(Hit.GetActor()))Gate->Purchase(this); else if(Cast<AVarcoMysteryBox>(Hit.GetActor()))BuyMysteryWeapon();}
