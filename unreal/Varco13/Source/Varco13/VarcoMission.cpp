@@ -1,11 +1,14 @@
 #include "VarcoMission.h"
 #include "VarcoChaser.h"
+#include "VarcoWaveDirector.h"
+#include "VarcoSaveGame.h"
+#include "Kismet/GameplayStatics.h"
 #include "VarcoOperator.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
 AVarcoMission::AVarcoMission(){PrimaryActorTick.bCanEverTick=true;PrimaryActorTick.TickInterval=.2f;}
 void AVarcoMission::Initialize(){
- bKeeperSpawned=false;bUploadStarted=false;Objective=EVarcoObjective::Radio;HoldProgress=0;ReceiverIndex=0;ReceiverOrder={7,8,9};
+ bKeeperSpawned=false;bUploadStarted=false;bEvacStarted=false;Objective=EVarcoObjective::Radio;HoldProgress=0;ReceiverIndex=0;ReceiverOrder={7,8,9};
  for(int32 I=ReceiverOrder.Num()-1;I>0;--I)ReceiverOrder.Swap(I,FMath::RandRange(0,I));
 }
 bool AVarcoMission::Advance(EVarcoObjective Expected){
@@ -32,9 +35,18 @@ void AVarcoMission::Tick(float DeltaSeconds){
  auto* E=GetWorld()->SpawnActor<AVarcoChaser>(KeeperSpawn,FRotator::ZeroRotator);
  if(E){E->Configure(5,2,true);E->bMissionKeeper=true;bKeeperSpawned=true;}
  }
- if(Objective==EVarcoObjective::Upload&&bUploadStarted){
+ if((Objective==EVarcoObjective::Upload&&bUploadStarted)||(Objective==EVarcoObjective::Evacuation&&bEvacStarted)){
+ const bool bEvac=Objective==EVarcoObjective::Evacuation;
+ const FVector Center=bEvac?EvacLocation:UploadLocation;
+ int32 Completed=0;AVarcoWaveDirector* Director=nullptr;
+ for(TActorIterator<AVarcoWaveDirector> W(GetWorld());W;++W){Director=*W;Completed=FMath::Max(0,W->Wave-(W->bIntermission?0:1));break;}
  bool Any=false,All=true;
- for(TActorIterator<AVarcoOperator> It(GetWorld());It;++It){Any=true;All&=!It->bDowned&&FVector::DistSquared(It->GetActorLocation(),UploadLocation)<=FMath::Square(500.f);}
- UpdateHold(DeltaSeconds,Any&&All,0);
+ for(TActorIterator<AVarcoOperator> It(GetWorld());It;++It){Any=true;All&=!It->bDowned&&FVector::DistSquared(It->GetActorLocation(),Center)<=FMath::Square(500.f);}
+ if(UpdateHold(DeltaSeconds,Any&&All,Completed)&&bEvac){
+ auto* Save=Cast<UVarcoSaveGame>(UGameplayStatics::LoadGameFromSlot(TEXT("Varco13"),0));
+ if(!Save)Save=Cast<UVarcoSaveGame>(UGameplayStatics::CreateSaveGameObject(UVarcoSaveGame::StaticClass()));
+ if(Save){Save->BestWave=FMath::Max(Save->BestWave,Completed);UGameplayStatics::SaveGameToSlot(Save,TEXT("Varco13"),0);}
+ if(Director)Director->FinishVictory();
+ }
  }
 }
