@@ -1,7 +1,11 @@
 #include "VarcoMission.h"
-AVarcoMission::AVarcoMission(){PrimaryActorTick.bCanEverTick=false;}
+#include "VarcoChaser.h"
+#include "VarcoOperator.h"
+#include "EngineUtils.h"
+#include "Engine/World.h"
+AVarcoMission::AVarcoMission(){PrimaryActorTick.bCanEverTick=true;PrimaryActorTick.TickInterval=.2f;}
 void AVarcoMission::Initialize(){
- Objective=EVarcoObjective::Radio;HoldProgress=0;ReceiverIndex=0;ReceiverOrder={7,8,9};
+ bKeeperSpawned=false;bUploadStarted=false;Objective=EVarcoObjective::Radio;HoldProgress=0;ReceiverIndex=0;ReceiverOrder={7,8,9};
  for(int32 I=ReceiverOrder.Num()-1;I>0;--I)ReceiverOrder.Swap(I,FMath::RandRange(0,I));
 }
 bool AVarcoMission::Advance(EVarcoObjective Expected){
@@ -21,4 +25,16 @@ bool AVarcoMission::UpdateHold(float Seconds,bool bTeamPresent,int32 CompletedWa
  HoldProgress+=Seconds;
  if(HoldProgress<(bUpload?18.f:20.f))return false;
  Objective=bUpload?EVarcoObjective::Pumps:EVarcoObjective::Complete;HoldProgress=0;return true;
+}
+void AVarcoMission::Tick(float DeltaSeconds){
+ Super::Tick(DeltaSeconds);
+ if(Objective==EVarcoObjective::Keeper&&!bKeeperSpawned){
+ auto* E=GetWorld()->SpawnActor<AVarcoChaser>(KeeperSpawn,FRotator::ZeroRotator);
+ if(E){E->Configure(5,2,true);E->bMissionKeeper=true;bKeeperSpawned=true;}
+ }
+ if(Objective==EVarcoObjective::Upload&&bUploadStarted){
+ bool Any=false,All=true;
+ for(TActorIterator<AVarcoOperator> It(GetWorld());It;++It){Any=true;All&=!It->bDowned&&FVector::DistSquared(It->GetActorLocation(),UploadLocation)<=FMath::Square(500.f);}
+ UpdateHold(DeltaSeconds,Any&&All,0);
+ }
 }
