@@ -8,6 +8,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/PlayerStart.h"
 #include "Engine/GameInstance.h"
+#include "Kismet/GameplayStatics.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
@@ -32,7 +33,7 @@ void AVarcoTestArena::BeginPlay(){
  GetWorld()->SpawnActor<AVarcoMysteryBox>(FVector(-400,200,40),FRotator::ZeroRotator);
  auto* Director=GetWorld()->SpawnActor<AVarcoWaveDirector>();
  if(!Director)return;
- if(GetGameInstance()->GetNumLocalPlayers()<2){
+ if(!UGameplayStatics::HasOption(OptionsString,TEXT("Solo")) && GetGameInstance()->GetNumLocalPlayers()<2){
  GetWorld()->SpawnActor<APlayerStart>(FVector(0,350,110),FRotator::ZeroRotator);
  UGameplayStatics::CreatePlayer(this,1,true);
  }
