@@ -3,6 +3,7 @@
 #include "VarcoInventory.h"
 #include "VarcoSurvival.h"
 #include "VarcoGate.h"
+#include "VarcoPowerSwitch.h"
 #include "VarcoMysteryBox.h"
 #include "VarcoInfected.h"
 #include "Camera/CameraComponent.h"
@@ -60,7 +61,7 @@ void AVarcoOperator::Interact(){
  FHitResult Hit; FCollisionQueryParams Params;Params.AddIgnoredActor(this);
  FVector Start=Camera->GetComponentLocation();
  if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*250,ECC_Visibility,Params))
- {if(auto* Gate=Cast<AVarcoGate>(Hit.GetActor()))Gate->Purchase(this); else if(Cast<AVarcoMysteryBox>(Hit.GetActor()))BuyMysteryWeapon();}
+ {if(auto* Gate=Cast<AVarcoGate>(Hit.GetActor()))Gate->Purchase(this); else if(Cast<AVarcoMysteryBox>(Hit.GetActor()))BuyMysteryWeapon();else if(auto* Panel=Cast<AVarcoPowerSwitch>(Hit.GetActor()))Panel->Activate();}
 }
 bool AVarcoOperator::UseItem(int32 Index){
  if(bDowned||!Inventory||!Inventory->Items.IsValidIndex(Index))return false;
