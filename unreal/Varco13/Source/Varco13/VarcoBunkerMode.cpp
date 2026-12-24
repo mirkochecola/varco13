@@ -31,7 +31,35 @@ void AVarcoBunkerMode::BeginPlay(){
  if(A){auto* C=A->GetPointLightComponent();C->SetMobility(EComponentMobility::Movable);C->SetLightColor(Color);C->SetIntensity(Intensity);C->SetAttenuationRadius(650);C->SetCastShadows(false);}return A;
  };
  // 60 x 40 m single-floor blockout; central corridor along X.
- Block(FVector(0,0,-50),FVector(60,40,1));
+ // Upper floor split around a stairwell at the eastern corridor end.
+ Block(FVector(-1200,0,-50),FVector(36,40,1));
+ Block(FVector(1500,-1125,-50),FVector(18,17.5,1));
+ Block(FVector(1500,1125,-50),FVector(18,17.5,1));
+ Block(FVector(2700,0,-50),FVector(6,5,1));
+ Block(FVector(2700,-1125,-50),FVector(6,17.5,1));
+ Block(FVector(2700,1125,-50),FVector(6,17.5,1));
+ // Lower containment level, 60 x 40 m, floor at -600 cm.
+ Block(FVector(0,0,-650),FVector(60,40,1));
+ for(float Y:{-2000.f,2000.f})Block(FVector(0,Y,-350),FVector(60,.3,5));
+ for(float X:{-3000.f,3000.f})Block(FVector(X,0,-350),FVector(.3,40,5));
+ // Traversable stairs, 30 steps of 20 cm rise, running along X.
+ // Lower landing at X=600; upper landing at X=2400.
+ // Opening extended below to provide head clearance.
+ for(int32 N=0;N<30;++N){
+ float X=630.f+60.f*N;
+ float Top=-580.f+20.f*N;
+ Block(FVector(X,0,Top-10),FVector(.6,2.4,.2));
+ }
+ for(float Y:{-350.f,350.f}){
+ Block(FVector(-1500,Y,-350),FVector(30,.3,5));
+ Block(FVector(1500,Y,-350),FVector(18,.3,5));
+ }
+ for(float X:{-1000.f,1000.f})for(float Y:{-1175.f,1175.f})Block(FVector(X,Y,-350),FVector(.3,16.5,5));
+ for(float X:{-2200.f,0.f,2200.f})for(float Y:{-1300.f,1300.f}){
+ Block(FVector(X,Y,-500),FVector(1.2,1.2,2),FLinearColor(.12f,.18f,.15f));
+ Light(FVector(X,Y,-180),FLinearColor(.65,.04,.025),160);
+ }
+ Light(FVector(1500,0,-180),FLinearColor(.8,.13,.04),200);
  Block(FVector(0,0,350),FVector(60,40,1));
  for(float Y:{-2000.f,2000.f})Block(FVector(0,Y,150),FVector(60,.3,3));
  for(float X:{-3000.f,3000.f})Block(FVector(X,0,150),FVector(.3,40,3));
@@ -76,5 +104,7 @@ void AVarcoBunkerMode::BeginPlay(){
  D->EnemyClass=AVarcoChaser::StaticClass();D->bCoop=GetGameInstance()->GetNumLocalPlayers()>1;
  for(float X:{-2600.f,2600.f})for(float Y:{-180.f,180.f}){
  auto* P=GetWorld()->SpawnActor<APlayerStart>(FVector(X,Y,100),FRotator::ZeroRotator);if(P)D->SpawnPoints.Add(P);
- }D->StartWaves();
+ }
+ // Lower-level spawn markers are deferred until navigation is verified.
+ D->StartWaves();
 }
