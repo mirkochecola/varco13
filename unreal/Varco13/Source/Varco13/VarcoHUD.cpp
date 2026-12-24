@@ -15,7 +15,7 @@ void AVarcoHUD::DrawHUD(){
  DrawRect(Cyan,24,H-58,180*FMath::Clamp(P->Health/100.f,0.f,1.f),7);
  DrawText(FString::Printf(TEXT("PUNTI %d"),P->Points),Cyan,24,H-43);
  DrawText(FString::Printf(TEXT("%s  %d / %d"),*P->WeaponName(),P->Ammo,P->Reserve),White,FMath::Max(16.f,W-230),H-48,nullptr,1.3f);
- for(TActorIterator<AVarcoWaveDirector> It(GetWorld());It;++It){DrawText(FString::Printf(TEXT("ONDATA %02d"),It->Wave),Cyan,24,24,nullptr,1.4f);break;}
+ for(TActorIterator<AVarcoWaveDirector> It(GetWorld());It;++It){DrawText(FString::Printf(TEXT("ONDATA %02d"),It->Wave),Cyan,24,24,nullptr,1.4f); if(It->bGameOver){DrawText(TEXT("PARTITA TERMINATA"),FLinearColor::Red,W*.35f,H*.3f,nullptr,1.5f);}else if(It->bIntermission){DrawText(TEXT("PREPARATI ALLA PROSSIMA ONDATA"),Cyan,W*.25f,48);}else{DrawText(FString::Printf(TEXT("INFETTI ATTIVI %d"),It->AliveEnemies),White,24,48);}break;}
  if(P->bDowned){DrawText(TEXT("ATTENDI IL SOCCORSO"),White,W*.35f,H*.4f+24);return;}
  DrawLine(W/2-5,H/2,W/2+5,H/2,White,1);DrawLine(W/2,H/2-5,W/2,H/2+5,White,1);
  if(P->bDowned)DrawText(TEXT("OPERATORE A TERRA"),FLinearColor::Red,W*.35f,H*.4f,nullptr,1.5f);
