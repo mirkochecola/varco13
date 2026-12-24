@@ -1,6 +1,7 @@
 #include "VarcoOperator.h"
 #include "VarcoEconomy.h"
 #include "VarcoInventory.h"
+#include "VarcoSurvival.h"
 #include "VarcoGate.h"
 #include "VarcoMysteryBox.h"
 #include "VarcoInfected.h"
@@ -13,6 +14,7 @@
 #include "TimerManager.h"
 #include "Kismet/GameplayStatics.h"
 AVarcoOperator::AVarcoOperator(){
+ Survival=CreateDefaultSubobject<UVarcoSurvival>(TEXT("Survival"));
  Inventory=CreateDefaultSubobject<UVarcoInventory>(TEXT("Inventory"));
  Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
  Camera->SetupAttachment(GetRootComponent()); Camera->SetRelativeLocation(FVector(0,0,64)); Camera->bUsePawnControlRotation=true;
