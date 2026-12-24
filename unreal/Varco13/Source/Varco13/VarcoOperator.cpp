@@ -77,7 +77,9 @@ void AVarcoOperator::Fire(){
 }
 void AVarcoOperator::Reload(){if(!bDowned && Ammo<UVarcoEconomy::Weapon(GunId).Magazine && Reserve>0 && !GetWorldTimerManager().IsTimerActive(ReloadTimer))GetWorldTimerManager().SetTimer(ReloadTimer,this,&AVarcoOperator::FinishReload,UVarcoEconomy::Weapon(GunId).Reload/(Perks.Contains(12)?1.6f:1.f),false);}
 void AVarcoOperator::FinishReload(){if(bDowned)return; int32 N=FMath::Min(UVarcoEconomy::Weapon(GunId).Magazine-Ammo,Reserve); Ammo+=N; Reserve-=N;}
-void AVarcoOperator::Award(int32 Value){Points+=Value;}
+void AVarcoOperator::Award(int32 Value){Points+=Value*(GetWorld()->GetTimeSeconds()<DoublePointsUntil?2:1);}
+bool AVarcoOperator::HasInstaKill() const{return GetWorld()->GetTimeSeconds()<InstaKillUntil;}
+void AVarcoOperator::ApplyPowerup(int32 Kind){if(bDowned)return;const double Now=GetWorld()->GetTimeSeconds();if(Kind==0){Ammo=UVarcoEconomy::Weapon(GunId).Magazine;Reserve=GunId==7?12:Ammo*4;if(OtherGun>=0){OtherAmmo=UVarcoEconomy::Weapon(OtherGun).Magazine;OtherReserve=OtherGun==7?12:OtherAmmo*4;}}else if(Kind==1)DoublePointsUntil=Now+30;else if(Kind==2)InstaKillUntil=Now+20;}
 float AVarcoOperator::TakeDamage(float Damage, FDamageEvent const& Event,AController* Instigator,AActor* Causer){
  if(bDowned)return 0; float Incoming=FMath::Max(0.f,Damage); float Absorbed=FMath::Min(Shield,Incoming); Shield-=Absorbed;if(Incoming>0)LastDamageTime=GetWorld()->GetTimeSeconds(); float Applied=FMath::Clamp(Incoming-Absorbed,0.f,Health); Health-=Applied; if(Health<=0){bDowned=true;Perks.Reset();MaxHealth=100;Walk();EndInteract();StopFire();GetWorldTimerManager().ClearTimer(ReloadTimer);GetCharacterMovement()->DisableMovement();}return Applied;
 }
