@@ -34,6 +34,9 @@ public:
  UPROPERTY(BlueprintReadOnly) bool bDowned=false;
  virtual float TakeDamage(float Damage, FDamageEvent const& Event, AController* Instigator, AActor* Causer) override;
  void Award(int32 Value);
+ void ApplyPowerup(int32 Kind);
+ double DoublePointsUntil=0, InstaKillUntil=0;
+ bool HasInstaKill() const;
  UPROPERTY(BlueprintReadOnly) int32 GunId=6;
  UPROPERTY(BlueprintReadOnly) int32 FusionLevel=0;
  UFUNCTION(BlueprintCallable) bool UpgradeWeapon();
