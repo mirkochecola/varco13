@@ -1,0 +1,20 @@
+#include "VarcoHUD.h"
+#include "VarcoOperator.h"
+#include "VarcoWaveDirector.h"
+#include "Engine/Canvas.h"
+#include "EngineUtils.h"
+void AVarcoHUD::DrawHUD(){
+ Super::DrawHUD();
+ auto* P=Cast<AVarcoOperator>(GetOwningPawn()); if(!Canvas || !P)return;
+ float W=Canvas->ClipX,H=Canvas->ClipY;
+ FLinearColor Cyan(.5f,.9f,.92f), White=FLinearColor::White;
+ DrawRect(FLinearColor(0,0,0,.65f),16,H-90,220,74);
+ DrawText(FString::Printf(TEXT("SALUTE %d"),FMath::CeilToInt(P->Health)),White,24,H-84,nullptr,1.2f);
+ DrawRect(FLinearColor(.2f,.2f,.2f,1),24,H-58,180,7);
+ DrawRect(Cyan,24,H-58,180*FMath::Clamp(P->Health/100.f,0.f,1.f),7);
+ DrawText(FString::Printf(TEXT("PUNTI %d"),P->Points),Cyan,24,H-43);
+ DrawText(FString::Printf(TEXT("COLT 1911  %d / %d"),P->Ammo,P->Reserve),White,FMath::Max(16.f,W-230),H-48,nullptr,1.3f);
+ for(TActorIterator<AVarcoWaveDirector> It(GetWorld());It;++It){DrawText(FString::Printf(TEXT("ONDATA %02d"),It->Wave),Cyan,24,24,nullptr,1.4f);break;}
+ DrawLine(W/2-5,H/2,W/2+5,H/2,White,1);DrawLine(W/2,H/2-5,W/2,H/2+5,White,1);
+ if(P->bDowned)DrawText(TEXT("OPERATORE A TERRA"),FLinearColor::Red,W*.35f,H*.4f,nullptr,1.5f);
+}
