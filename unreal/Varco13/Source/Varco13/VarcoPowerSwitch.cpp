@@ -12,5 +12,5 @@ AVarcoPowerSwitch::AVarcoPowerSwitch(){
 }
 void AVarcoPowerSwitch::Activate(){
  if(bPowered)return;bPowered=true;
- for(auto* L:PoweredLights)if(IsValid(L))L->GetPointLightComponent()->SetVisibility(true);
+ for(const auto& L:PoweredLights)if(IsValid(L.Get()))L->GetPointLightComponent()->SetVisibility(true);
 }
