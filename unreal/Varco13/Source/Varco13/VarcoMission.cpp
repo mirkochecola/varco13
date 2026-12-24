@@ -4,6 +4,8 @@
 #include "VarcoSaveGame.h"
 #include "Kismet/GameplayStatics.h"
 #include "VarcoOperator.h"
+#include "VarcoInventory.h"
+#include "GameFramework/PlayerController.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
 AVarcoMission::AVarcoMission(){PrimaryActorTick.bCanEverTick=true;PrimaryActorTick.TickInterval=.2f;}
@@ -45,7 +47,21 @@ void AVarcoMission::Tick(float DeltaSeconds){
  if(UpdateHold(DeltaSeconds,Any&&All,Completed)&&bEvac){
  auto* Save=Cast<UVarcoSaveGame>(UGameplayStatics::LoadGameFromSlot(TEXT("Varco13"),0));
  if(!Save)Save=Cast<UVarcoSaveGame>(UGameplayStatics::CreateSaveGameObject(UVarcoSaveGame::StaticClass()));
- if(Save){Save->BestWave=FMath::Max(Save->BestWave,Completed);UGameplayStatics::SaveGameToSlot(Save,TEXT("Varco13"),0);}
+ if(Save){
+ Save->BestWave=FMath::Max(Save->BestWave,Completed);
+ ++Save->SuccessfulExtractions;
+ for(int32 I=0;I<2;++I){
+ auto* PC=UGameplayStatics::GetPlayerController(GetWorld(),I);
+ auto* P=PC?Cast<AVarcoOperator>(PC->GetPawn()):nullptr;
+ if(!P||!P->Inventory)continue;
+ FVarcoDepot& Depot=I==0?Save->Alfa:Save->Bravo;
+ for(const auto& Item:P->Inventory->Items){
+ if(Item.Id==7)Depot.Wallet+=250;
+ else if(Item.Id>=0&&Item.Id<=8&&Depot.Items.Num()<96)Depot.Items.Add(Item.Id);
+ }
+ }
+ UGameplayStatics::SaveGameToSlot(Save,TEXT("Varco13"),0);
+ }
  if(Director)Director->FinishVictory();
  }
  }
