@@ -1,5 +1,7 @@
 #include "VarcoBunkerMode.h"
 #include "VarcoHUD.h"
+#include "VarcoOperator.h"
+#include "GameFramework/PlayerController.h"
 #include "VarcoWallWeapon.h"
 #include "VarcoFusionStation.h"
 #include "VarcoHazardZone.h"
@@ -135,6 +137,7 @@ void AVarcoBunkerMode::BeginPlay(){
  if(!UGameplayStatics::HasOption(OptionsString,TEXT("Solo"))&&GetGameInstance()->GetNumLocalPlayers()<2){
  GetWorld()->SpawnActor<APlayerStart>(FVector(200,0,110),FRotator::ZeroRotator);UGameplayStatics::CreatePlayer(this,1,true);
  }
+ for(int32 Index=0;Index<GetGameInstance()->GetNumLocalPlayers();++Index){auto* PC=UGameplayStatics::GetPlayerController(this,Index);if(!PC)continue;const FVector Pos(-100.f+Index*200.f,0,110);if(!PC->GetPawn()){if(auto* Pawn=GetWorld()->SpawnActor<AVarcoOperator>(Pos,FRotator::ZeroRotator))PC->Possess(Pawn);}else PC->GetPawn()->SetActorLocation(Pos,false,nullptr,ETeleportType::TeleportPhysics);}
  auto* D=GetWorld()->SpawnActor<AVarcoWaveDirector>();if(!D)return;
  D->EnemyClass=AVarcoChaser::StaticClass();D->bCoop=GetGameInstance()->GetNumLocalPlayers()>1;
  for(float X:{-2600.f,2600.f})for(float Y:{-180.f,180.f}){
