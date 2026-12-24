@@ -1,6 +1,9 @@
 #include "VarcoOperator.h"
 #include "VarcoEconomy.h"
 #include "VarcoInventory.h"
+#include "VarcoSaveGame.h"
+#include "VarcoWaveDirector.h"
+#include "GameFramework/PlayerController.h"
 #include "VarcoSurvival.h"
 #include "VarcoGate.h"
 #include "VarcoPowerSwitch.h"
@@ -116,3 +119,41 @@ void AVarcoOperator::CompleteRevive(){
 bool AVarcoOperator::BuyPerk(int32 Id){int32 Price=UVarcoEconomy::PerkPrice(Id);if(bDowned||Price<0||Points<Price||Perks.Contains(Id))return false;Points-=Price;Perks.Add(Id);if(Id==11){MaxHealth=160;Health=160;}return true;}
 
 void AVarcoOperator::Tick(float DeltaSeconds){Super::Tick(DeltaSeconds);if(!bDowned&&Perks.Contains(17)&&GetWorld()->GetTimeSeconds()-LastDamageTime>=5.0)Health=FMath::Min(MaxHealth,Health+7.f*DeltaSeconds);}
+
+namespace {
+ int32 DepotIndex(const AVarcoOperator* P){
+ for(int32 I=0;I<2;++I){auto* PC=UGameplayStatics::GetPlayerController(P->GetWorld(),I);if(PC&&PC->GetPawn()==P)return I;}
+ return INDEX_NONE;
+ }
+ bool CanWithdraw(const AVarcoOperator* P){
+ if(P->bDowned||DepotIndex(P)==INDEX_NONE)return false;
+ for(TActorIterator<AVarcoWaveDirector> W(P->GetWorld());W;++W)return W->Wave<=1&&!W->bGameOver&&!W->bVictory;
+ return false;
+ }
+ UVarcoSaveGame* LoadDepot(){return Cast<UVarcoSaveGame>(UGameplayStatics::LoadGameFromSlot(TEXT("Varco13"),0));}
+}
+TArray<int32> AVarcoOperator::DepotItems() const{
+ int32 I=DepotIndex(this);auto* S=LoadDepot();if(!S||I==INDEX_NONE)return {};
+ return I==0?S->Alfa.Items:S->Bravo.Items;
+}
+int32 AVarcoOperator::DepotWallet() const{
+ int32 I=DepotIndex(this);auto* S=LoadDepot();if(!S||I==INDEX_NONE)return 0;
+ return I==0?S->Alfa.Wallet:S->Bravo.Wallet;
+}
+bool AVarcoOperator::WithdrawDepotItem(int32 Index){
+ if(!CanWithdraw(this)||!Inventory)return false;
+ auto* S=LoadDepot();if(!S)return false;
+ auto& D=DepotIndex(this)==0?S->Alfa:S->Bravo;
+ if(!D.Items.IsValidIndex(Index)||!Inventory->Pickup(D.Items[Index]))return false;
+ D.Items.RemoveAt(Index);
+ if(!UGameplayStatics::SaveGameToSlot(S,TEXT("Varco13"),0)){Inventory->RemoveItem(Inventory->Items.Num()-1);return false;}
+ return true;
+}
+bool AVarcoOperator::ClaimDepotWallet(){
+ if(!CanWithdraw(this))return false;
+ auto* S=LoadDepot();if(!S)return false;
+ auto& D=DepotIndex(this)==0?S->Alfa:S->Bravo;
+ const int32 Amount=D.Wallet;if(Amount<=0)return false;D.Wallet=0;
+ if(!UGameplayStatics::SaveGameToSlot(S,TEXT("Varco13"),0))return false;
+ Award(Amount);return true;
+}
