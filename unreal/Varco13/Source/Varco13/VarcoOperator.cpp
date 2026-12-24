@@ -54,9 +54,22 @@ void AVarcoOperator::Fire(){
  FHitResult Hit; FCollisionQueryParams Params; Params.AddIgnoredActor(this);
  const FVector Start=Camera->GetComponentLocation();
  const FVector ShotDirection=Camera->GetForwardVector();
- const float Kick[]={.65f,.4f,2.4f,1.05f,.85f,.55f,1.2f};
- const float Recoil=Kick[FMath::Clamp(GunId,0,6)];
+ const float Kick[]={.65f,.4f,2.4f,1.05f,.85f,.55f,1.2f,1.8f};
+ const float Recoil=Kick[FMath::Clamp(GunId,0,7)];
  AddControllerPitchInput(-Recoil);AddControllerYawInput(FMath::FRandRange(-Recoil*.35f,Recoil*.35f));
+ if(GunId==7){
+ const FVector End=Start+ShotDirection*1800.f;
+ const bool bHit=GetWorld()->LineTraceSingleByChannel(Hit,Start,End,ECC_Visibility,Params);
+ const FVector Center=bHit?Hit.ImpactPoint:End;
+ TArray<TWeakObjectPtr<AVarcoInfected>> Targets;
+ for(TActorIterator<AVarcoInfected> It(GetWorld());It;++It)if(!It->bDead&&FVector::DistSquared(It->GetActorLocation(),Center)<=FMath::Square(450.f))Targets.Add(*It);
+ for(auto& Target:Targets)if(auto* E=Target.Get()){
+ FHitResult Cover;FCollisionQueryParams Check;Check.AddIgnoredActor(this);Check.AddIgnoredActor(E);
+ if(!GetWorld()->LineTraceSingleByChannel(Cover,Center-ShotDirection*5.f,E->GetActorLocation(),ECC_Visibility,Check))
+ E->ReceiveShot(this,650.f*(Perks.Contains(13)?1.32f:1.f),false);
+ }
+ return;
+ }
  if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+ShotDirection*6400,ECC_Visibility,Params)){
  if(AVarcoInfected* Enemy=Cast<AVarcoInfected>(Hit.GetActor())) {const bool bHeadshot=Hit.ImpactPoint.Z>Enemy->GetActorLocation().Z+45.f;Enemy->ReceiveShot(this,UVarcoEconomy::Weapon(GunId).Damage*(Perks.Contains(13)?1.32f:1.f),bHeadshot);}
  }
@@ -91,11 +104,11 @@ bool AVarcoOperator::UseItem(int32 Index){
 
 FString AVarcoOperator::WeaponName() const{return UVarcoEconomy::Weapon(GunId).Name;}
 bool AVarcoOperator::EquipWeapon(int32 Id){
- if(bDowned||Id<0||Id>=7)return false;
+ if(bDowned||Id<0||Id>=8)return false;
  GetWorldTimerManager().ClearTimer(ReloadTimer);
  auto Stats=UVarcoEconomy::Weapon(Id);
  if(GunId==Id){Reserve+=Stats.Magazine*3;return true;}
- StopFire(); if(OtherGun==INDEX_NONE){OtherGun=GunId;OtherAmmo=Ammo;OtherReserve=Reserve;} else if(OtherGun==Id){SwitchWeapon();return true;} GunId=Id;Ammo=Stats.Magazine;Reserve=Stats.Magazine*4;return true;
+ StopFire(); if(OtherGun==INDEX_NONE){OtherGun=GunId;OtherAmmo=Ammo;OtherReserve=Reserve;} else if(OtherGun==Id){SwitchWeapon();return true;} GunId=Id;Ammo=Stats.Magazine;Reserve=Id==7?12:Stats.Magazine*4;return true;
 }
 bool AVarcoOperator::BuyMysteryWeapon(){
  if(bDowned||Points<950)return false;
@@ -104,7 +117,7 @@ bool AVarcoOperator::BuyMysteryWeapon(){
 }
 
 void AVarcoOperator::StartFire(){
- Fire(); if(!bDowned && GunId!=2 && GunId!=6)GetWorldTimerManager().SetTimer(FireTimer,this,&AVarcoOperator::Fire,UVarcoEconomy::Weapon(GunId).Interval,true);
+ Fire(); if(!bDowned && GunId!=2 && GunId!=6 && GunId!=7)GetWorldTimerManager().SetTimer(FireTimer,this,&AVarcoOperator::Fire,UVarcoEconomy::Weapon(GunId).Interval,true);
 }
 void AVarcoOperator::StopFire(){GetWorldTimerManager().ClearTimer(FireTimer);}
 void AVarcoOperator::SwitchWeapon(){
