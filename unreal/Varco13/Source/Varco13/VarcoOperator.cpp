@@ -36,7 +36,7 @@ void AVarcoOperator::Forward(float V){if(!bDowned) AddMovementInput(GetActorForw
 void AVarcoOperator::Right(float V){if(!bDowned) AddMovementInput(GetActorRightVector(),V);}
 void AVarcoOperator::Turn(float V){AddControllerYawInput(V);}
 void AVarcoOperator::Look(float V){AddControllerPitchInput(V);}
-void AVarcoOperator::Sprint(){GetCharacterMovement()->MaxWalkSpeed=642;}
+void AVarcoOperator::Sprint(){GetCharacterMovement()->MaxWalkSpeed=Perks.Contains(12)?746:642;}
 void AVarcoOperator::Walk(){GetCharacterMovement()->MaxWalkSpeed=412;}
 void AVarcoOperator::ToggleTorch(){Torch->ToggleVisibility();}
 void AVarcoOperator::Fire(){
@@ -46,10 +46,10 @@ void AVarcoOperator::Fire(){
  FHitResult Hit; FCollisionQueryParams Params; Params.AddIgnoredActor(this);
  const FVector Start=Camera->GetComponentLocation();
  if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*6400,ECC_Visibility,Params)){
- if(AVarcoInfected* Enemy=Cast<AVarcoInfected>(Hit.GetActor())) Enemy->ReceiveShot(this,UVarcoEconomy::Weapon(GunId).Damage,false);
+ if(AVarcoInfected* Enemy=Cast<AVarcoInfected>(Hit.GetActor())) Enemy->ReceiveShot(this,UVarcoEconomy::Weapon(GunId).Damage*(Perks.Contains(13)?1.32f:1.f),false);
  }
 }
-void AVarcoOperator::Reload(){if(!bDowned && Ammo<UVarcoEconomy::Weapon(GunId).Magazine && Reserve>0 && !GetWorldTimerManager().IsTimerActive(ReloadTimer))GetWorldTimerManager().SetTimer(ReloadTimer,this,&AVarcoOperator::FinishReload,UVarcoEconomy::Weapon(GunId).Reload,false);}
+void AVarcoOperator::Reload(){if(!bDowned && Ammo<UVarcoEconomy::Weapon(GunId).Magazine && Reserve>0 && !GetWorldTimerManager().IsTimerActive(ReloadTimer))GetWorldTimerManager().SetTimer(ReloadTimer,this,&AVarcoOperator::FinishReload,UVarcoEconomy::Weapon(GunId).Reload/(Perks.Contains(12)?1.6f:1.f),false);}
 void AVarcoOperator::FinishReload(){if(bDowned)return; int32 N=FMath::Min(UVarcoEconomy::Weapon(GunId).Magazine-Ammo,Reserve); Ammo+=N; Reserve-=N;}
 void AVarcoOperator::Award(int32 Value){Points+=Value;}
 float AVarcoOperator::TakeDamage(float Damage, FDamageEvent const& Event,AController* Instigator,AActor* Causer){
@@ -66,13 +66,13 @@ void AVarcoOperator::Interact(){
 bool AVarcoOperator::UseItem(int32 Index){
  if(bDowned||!Inventory||!Inventory->Items.IsValidIndex(Index))return false;
  switch(Inventory->Items[Index].Id){
- case 0: if(Health>=100)return false;Health=FMath::Min(100.f,Health+35);break;
- case 1: Health=FMath::Min(100.f,Health+20);break;
+ case 0: if(Health>=MaxHealth)return false;Health=FMath::Min(MaxHealth,Health+35);break;
+ case 1: Health=FMath::Min(MaxHealth,Health+20);break;
  case 2: Food=FMath::Min(100.f,Food+50);break;
  case 3: Reserve+=40;break;
  case 4: Infection=FMath::Max(0.f,Infection-60);break;
  case 5: Shield=55;break;
- case 8: if(Health>=100)return false;Health=FMath::Min(100.f,Health+90);break;
+ case 8: if(Health>=MaxHealth)return false;Health=FMath::Min(MaxHealth,Health+90);break;
  default:return false;
  }return Inventory->RemoveItem(Index);
 }
@@ -108,3 +108,5 @@ void AVarcoOperator::CompleteRevive(){
  Ally->bDowned=false;Ally->Health=50;Ally->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
  }EndInteract();
 }
+
+bool AVarcoOperator::BuyPerk(int32 Id){int32 Price=UVarcoEconomy::PerkPrice(Id);if(bDowned||Price<0||Points<Price||Perks.Contains(Id))return false;Points-=Price;Perks.Add(Id);if(Id==11){MaxHealth=160;Health=160;}return true;}
