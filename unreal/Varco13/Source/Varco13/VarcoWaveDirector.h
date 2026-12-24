@@ -16,6 +16,8 @@ public:
  UPROPERTY(BlueprintReadOnly) bool bIntermission=false;
  UPROPERTY(BlueprintReadOnly) int32 AliveEnemies=0;
  UFUNCTION(BlueprintCallable) void StartWaves();
+ void FinishVictory();
+ UPROPERTY(BlueprintReadOnly) bool bVictory=false;
 private:
  FTimerHandle Timer;
  TArray<TWeakObjectPtr<AVarcoInfected>> Active;
