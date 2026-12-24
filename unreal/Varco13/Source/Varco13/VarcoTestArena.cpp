@@ -1,0 +1,32 @@
+#include "VarcoTestArena.h"
+#include "VarcoWaveDirector.h"
+#include "VarcoChaser.h"
+#include "Engine/World.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/StaticMesh.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/PointLight.h"
+#include "Components/PointLightComponent.h"
+void AVarcoTestArena::BeginPlay(){
+ Super::BeginPlay();
+ UStaticMesh* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+ if(!Cube)return;
+ auto Block=[&](FVector Pos,FVector Scale){
+ auto* A=GetWorld()->SpawnActor<AStaticMeshActor>(Pos,FRotator::ZeroRotator);
+ if(!A)return;
+ auto* C=A->GetStaticMeshComponent(); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(Cube); C->SetWorldScale3D(Scale); C->SetCollisionProfileName(TEXT("BlockAll"));
+ };
+ Block(FVector(0,0,-50),FVector(24,24,1));
+ Block(FVector(1200,0,150),FVector(1,24,3));Block(FVector(-1200,0,150),FVector(1,24,3));
+ Block(FVector(0,1200,150),FVector(24,1,3));Block(FVector(0,-1200,150),FVector(24,1,3));
+ auto* Light=GetWorld()->SpawnActor<APointLight>(FVector(0,0,270),FRotator::ZeroRotator);
+ if(Light){Light->GetPointLightComponent()->SetMobility(EComponentMobility::Movable);Light->GetPointLightComponent()->SetIntensity(15000);Light->GetPointLightComponent()->SetAttenuationRadius(2400);}
+ auto* Director=GetWorld()->SpawnActor<AVarcoWaveDirector>();
+ if(!Director)return;
+ Director->EnemyClass=AVarcoChaser::StaticClass();
+ for(FVector P:{FVector(900,900,100),FVector(-900,900,100),FVector(900,-900,100),FVector(-900,-900,100)}){
+ auto* Marker=GetWorld()->SpawnActor<AActor>(P,FRotator::ZeroRotator);
+ if(Marker){auto* Root=NewObject<USceneComponent>(Marker);Marker->SetRootComponent(Root);Root->RegisterComponent();Marker->SetActorLocation(P);Director->SpawnPoints.Add(Marker);}
+ }
+ Director->StartWaves();
+}
