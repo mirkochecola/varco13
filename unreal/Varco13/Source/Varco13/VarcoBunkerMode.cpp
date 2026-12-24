@@ -1,0 +1,56 @@
+#include "VarcoBunkerMode.h"
+#include "VarcoHUD.h"
+#include "VarcoGate.h"
+#include "VarcoMysteryBox.h"
+#include "VarcoWaveDirector.h"
+#include "VarcoChaser.h"
+#include "Engine/World.h"
+#include "Engine/GameInstance.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/StaticMesh.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/PointLight.h"
+#include "Components/PointLightComponent.h"
+#include "GameFramework/PlayerStart.h"
+#include "Kismet/GameplayStatics.h"
+AVarcoBunkerMode::AVarcoBunkerMode(){HUDClass=AVarcoHUD::StaticClass();}
+void AVarcoBunkerMode::BeginPlay(){
+ Super::BeginPlay();
+ auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));if(!Cube)return;
+ auto Block=[&](FVector P,FVector S){
+ auto* A=GetWorld()->SpawnActor<AStaticMeshActor>(P,FRotator::ZeroRotator);
+ if(A){auto* C=A->GetStaticMeshComponent();C->SetMobility(EComponentMobility::Movable);C->SetStaticMesh(Cube);C->SetWorldScale3D(S);C->SetCollisionProfileName(TEXT("BlockAll"));}
+ };
+ auto Light=[&](FVector P,FLinearColor Color,float Intensity){
+ auto* A=GetWorld()->SpawnActor<APointLight>(P,FRotator::ZeroRotator);
+ if(A){auto* C=A->GetPointLightComponent();C->SetMobility(EComponentMobility::Movable);C->SetLightColor(Color);C->SetIntensity(Intensity);C->SetAttenuationRadius(650);C->SetCastShadows(false);}
+ };
+ // 60 x 40 m single-floor blockout; central corridor along X.
+ Block(FVector(0,0,-50),FVector(60,40,1));
+ Block(FVector(0,0,350),FVector(60,40,1));
+ for(float Y:{-2000.f,2000.f})Block(FVector(0,Y,150),FVector(60,.3,3));
+ for(float X:{-3000.f,3000.f})Block(FVector(X,0,150),FVector(.3,40,3));
+ // Corridor walls with 3 m door openings centered at X=-2000,0,2000.
+ for(float Y:{-350.f,350.f}){
+ for(float X:{-2575.f,-1000.f,1000.f,2575.f}){
+ float Length=FMath::Abs(X)>2500?850.f:1700.f;
+ Block(FVector(X,Y,150),FVector(Length/100.f,.3,3));
+ }
+ }
+ for(float X:{-1000.f,1000.f})for(float Y:{-1175.f,1175.f})Block(FVector(X,Y,150),FVector(.3,16.5,3));
+ int32 Prices[]={750,1250,1750,2500,5000};int32 I=0;
+ for(float Y:{-350.f,350.f})for(float X:{-2000.f,0.f,2000.f}){
+ if(I<5){auto* G=GetWorld()->SpawnActor<AVarcoGate>(FVector(X,Y,140),FRotator(0,90,0));if(G){G->Price=Prices[I];G->SetActorScale3D(FVector(.25,3,2.8));}++I;}
+ }
+ for(float X:{-2400.f,-1200.f,0.f,1200.f,2400.f})Light(FVector(X,0,260),FLinearColor(1,.08,.03),220);
+ Light(FVector(0,200,260),FLinearColor(.65,.75,1),450);
+ GetWorld()->SpawnActor<AVarcoMysteryBox>(FVector(500,1000,40),FRotator::ZeroRotator);
+ if(!UGameplayStatics::HasOption(OptionsString,TEXT("Solo"))&&GetGameInstance()->GetNumLocalPlayers()<2){
+ GetWorld()->SpawnActor<APlayerStart>(FVector(200,0,110),FRotator::ZeroRotator);UGameplayStatics::CreatePlayer(this,1,true);
+ }
+ auto* D=GetWorld()->SpawnActor<AVarcoWaveDirector>();if(!D)return;
+ D->EnemyClass=AVarcoChaser::StaticClass();D->bCoop=GetGameInstance()->GetNumLocalPlayers()>1;
+ for(float X:{-2600.f,2600.f})for(float Y:{-180.f,180.f}){
+ auto* P=GetWorld()->SpawnActor<APlayerStart>(FVector(X,Y,100),FRotator::ZeroRotator);if(P)D->SpawnPoints.Add(P);
+ }D->StartWaves();
+}
