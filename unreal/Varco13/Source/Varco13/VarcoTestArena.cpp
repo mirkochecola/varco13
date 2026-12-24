@@ -2,6 +2,7 @@
 #include "VarcoWaveDirector.h"
 #include "VarcoChaser.h"
 #include "VarcoGate.h"
+#include "VarcoMysteryBox.h"
 #include "Components/SceneComponent.h"
 #include "Engine/World.h"
 #include "Engine/StaticMeshActor.h"
@@ -25,6 +26,7 @@ void AVarcoTestArena::BeginPlay(){
  if(Light){Light->GetPointLightComponent()->SetMobility(EComponentMobility::Movable);Light->GetPointLightComponent()->SetIntensity(15000);Light->GetPointLightComponent()->SetAttenuationRadius(2400);}
  auto* Gate=GetWorld()->SpawnActor<AVarcoGate>(FVector(400,0,140),FRotator::ZeroRotator);
  if(Gate)Gate->Price=750;
+ GetWorld()->SpawnActor<AVarcoMysteryBox>(FVector(-400,200,40),FRotator::ZeroRotator);
  auto* Director=GetWorld()->SpawnActor<AVarcoWaveDirector>();
  if(!Director)return;
  Director->EnemyClass=AVarcoChaser::StaticClass();
