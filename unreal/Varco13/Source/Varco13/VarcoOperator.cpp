@@ -52,8 +52,12 @@ void AVarcoOperator::Fire(){
  --Ammo; NextShot=GetWorld()->GetTimeSeconds()+UVarcoEconomy::Weapon(GunId).Interval;
  FHitResult Hit; FCollisionQueryParams Params; Params.AddIgnoredActor(this);
  const FVector Start=Camera->GetComponentLocation();
- if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*6400,ECC_Visibility,Params)){
- if(AVarcoInfected* Enemy=Cast<AVarcoInfected>(Hit.GetActor())) Enemy->ReceiveShot(this,UVarcoEconomy::Weapon(GunId).Damage*(Perks.Contains(13)?1.32f:1.f),false);
+ const FVector ShotDirection=Camera->GetForwardVector();
+ const float Kick[]={.65f,.4f,2.4f,1.05f,.85f,.55f,1.2f};
+ const float Recoil=Kick[FMath::Clamp(GunId,0,6)];
+ AddControllerPitchInput(-Recoil);AddControllerYawInput(FMath::FRandRange(-Recoil*.35f,Recoil*.35f));
+ if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+ShotDirection*6400,ECC_Visibility,Params)){
+ if(AVarcoInfected* Enemy=Cast<AVarcoInfected>(Hit.GetActor())) {const bool bHeadshot=Hit.ImpactPoint.Z>Enemy->GetActorLocation().Z+45.f;Enemy->ReceiveShot(this,UVarcoEconomy::Weapon(GunId).Damage*(Perks.Contains(13)?1.32f:1.f),bHeadshot);}
  }
 }
 void AVarcoOperator::Reload(){if(!bDowned && Ammo<UVarcoEconomy::Weapon(GunId).Magazine && Reserve>0 && !GetWorldTimerManager().IsTimerActive(ReloadTimer))GetWorldTimerManager().SetTimer(ReloadTimer,this,&AVarcoOperator::FinishReload,UVarcoEconomy::Weapon(GunId).Reload/(Perks.Contains(12)?1.6f:1.f),false);}
