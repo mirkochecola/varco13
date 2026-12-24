@@ -35,6 +35,9 @@ public:
  virtual float TakeDamage(float Damage, FDamageEvent const& Event, AController* Instigator, AActor* Causer) override;
  void Award(int32 Value);
  UPROPERTY(BlueprintReadOnly) int32 GunId=6;
+ UPROPERTY(BlueprintReadOnly) int32 FusionLevel=0;
+ UFUNCTION(BlueprintCallable) bool UpgradeWeapon();
+ float DamageMultiplier() const;
  UFUNCTION(BlueprintCallable) bool EquipWeapon(int32 Id);
  UFUNCTION(BlueprintCallable) bool BuyMysteryWeapon();
  UFUNCTION(BlueprintCallable) FString WeaponName() const;
@@ -51,7 +54,7 @@ private:
  FTimerHandle ReviveTimer;
  void StartFire(); void StopFire(); void SwitchWeapon(); void Interact(); void Fire(); void Reload(); void FinishReload(); void ToggleTorch(); void Sprint(); void Walk();
  FTimerHandle ReloadTimer, FireTimer;
- int32 OtherGun=INDEX_NONE, OtherAmmo=0, OtherReserve=0;
+ int32 OtherGun=INDEX_NONE, OtherAmmo=0, OtherReserve=0, OtherFusionLevel=0;
  double NextShot=0;
  double LastDamageTime=0;
 };
