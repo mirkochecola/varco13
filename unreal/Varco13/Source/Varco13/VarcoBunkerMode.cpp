@@ -1,5 +1,7 @@
 #include "VarcoBunkerMode.h"
 #include "VarcoHUD.h"
+#include "VarcoHazardZone.h"
+#include "VarcoMission.h"
 #include "VarcoGate.h"
 #include "VarcoPowerSwitch.h"
 #include "VarcoPerkMachine.h"
@@ -60,6 +62,11 @@ void AVarcoBunkerMode::BeginPlay(){
  Light(FVector(X,Y,-180),FLinearColor(.65,.04,.025),160);
  }
  Light(FVector(1500,0,-180),FLinearColor(.8,.13,.04),200);
+ for(float Y:{-1300.f,1300.f}){
+ auto* Z=GetWorld()->SpawnActor<AVarcoHazardZone>(FVector(-2200,Y,-350),FRotator::ZeroRotator);
+ if(Z)Z->Exposure=Y<0?1.5f:2.5f;
+ }
+ auto* Mission=GetWorld()->SpawnActor<AVarcoMission>();if(Mission)Mission->Initialize();
  Block(FVector(0,0,350),FVector(60,40,1));
  for(float Y:{-2000.f,2000.f})Block(FVector(0,Y,150),FVector(60,.3,3));
  for(float X:{-3000.f,3000.f})Block(FVector(X,0,150),FVector(.3,40,3));
