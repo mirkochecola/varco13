@@ -35,6 +35,7 @@ void AVarcoOperator::SetupPlayerInputComponent(UInputComponent* I){
  I->BindAxis("Turn",this,&AVarcoOperator::Turn); I->BindAxis("Look",this,&AVarcoOperator::Look);
  I->BindAction("Interact",IE_Pressed,this,&AVarcoOperator::Interact); I->BindAction("Interact",IE_Released,this,&AVarcoOperator::EndInteract);
  I->BindAction("Fire",IE_Pressed,this,&AVarcoOperator::StartFire); I->BindAction("Fire",IE_Released,this,&AVarcoOperator::StopFire); I->BindAction("SwitchWeapon",IE_Pressed,this,&AVarcoOperator::SwitchWeapon); I->BindAction("Reload",IE_Pressed,this,&AVarcoOperator::Reload);
+ I->BindAction("Aim",IE_Pressed,this,&AVarcoOperator::StartAim); I->BindAction("Aim",IE_Released,this,&AVarcoOperator::StopAim);
  I->BindAction("Torch",IE_Pressed,this,&AVarcoOperator::ToggleTorch);
  I->BindAction("Jump",IE_Pressed,this,&ACharacter::Jump); I->BindAction("Jump",IE_Released,this,&ACharacter::StopJumping);
  I->BindAction("Sprint",IE_Pressed,this,&AVarcoOperator::Sprint); I->BindAction("Sprint",IE_Released,this,&AVarcoOperator::Walk);
@@ -43,7 +44,7 @@ void AVarcoOperator::Forward(float V){if(!bDowned) AddMovementInput(GetActorForw
 void AVarcoOperator::Right(float V){if(!bDowned) AddMovementInput(GetActorRightVector(),V);}
 void AVarcoOperator::Turn(float V){AddControllerYawInput(V);}
 void AVarcoOperator::Look(float V){AddControllerPitchInput(V);}
-void AVarcoOperator::Sprint(){GetCharacterMovement()->MaxWalkSpeed=Perks.Contains(12)?746:642;}
+void AVarcoOperator::Sprint(){StopAim();GetCharacterMovement()->MaxWalkSpeed=Perks.Contains(12)?746:642;}
 void AVarcoOperator::Walk(){GetCharacterMovement()->MaxWalkSpeed=412;}
 void AVarcoOperator::ToggleTorch(){Torch->ToggleVisibility();}
 void AVarcoOperator::Fire(){
@@ -122,7 +123,18 @@ void AVarcoOperator::CompleteRevive(){
 
 bool AVarcoOperator::BuyPerk(int32 Id){int32 Price=UVarcoEconomy::PerkPrice(Id);if(bDowned||Price<0||Points<Price||Perks.Contains(Id))return false;Points-=Price;Perks.Add(Id);if(Id==11){MaxHealth=160;Health=160;}return true;}
 
-void AVarcoOperator::Tick(float DeltaSeconds){Super::Tick(DeltaSeconds);if(!bDowned&&Perks.Contains(17)&&GetWorld()->GetTimeSeconds()-LastDamageTime>=5.0)Health=FMath::Min(MaxHealth,Health+7.f*DeltaSeconds);}
+void AVarcoOperator::StartAim(){if(!bDowned){bAiming=true;Walk();}}
+void AVarcoOperator::StopAim(){bAiming=false;}
+void AVarcoOperator::Tick(float DeltaSeconds){Super::Tick(DeltaSeconds);
+ if(bDowned)bAiming=false;
+ const float Speed=GetVelocity().Size2D();
+ const float Strength=bBodycam?FMath::Clamp(BodycamStrength,0.f,1.f):0.f;
+ const float Motion=FMath::Clamp(Speed/412.f,0.f,1.5f)*Strength*(bAiming?.25f:1.f);
+ BobPhase+=DeltaSeconds*(Speed>10.f?9.f:2.f);
+ const FVector Offset(0,FMath::Sin(BobPhase*.5f)*1.8f*Motion,64.f+FMath::Sin(BobPhase)*2.2f*Motion);
+ Camera->SetRelativeLocation(FMath::VInterpTo(Camera->GetRelativeLocation(),Offset,DeltaSeconds,12.f));
+ Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView,bAiming?72.f:95.f,DeltaSeconds,12.f));
+ if(!bDowned&&Perks.Contains(17)&&GetWorld()->GetTimeSeconds()-LastDamageTime>=5.0)Health=FMath::Min(MaxHealth,Health+7.f*DeltaSeconds);}
 
 namespace {
  int32 DepotIndex(const AVarcoOperator* P){
