@@ -13,6 +13,8 @@ public:
  UPROPERTY(EditAnywhere) FVector KeeperSpawn=FVector(2600,0,100);
  UPROPERTY(EditAnywhere) FVector UploadLocation=FVector(400,-220,60);
  UPROPERTY(BlueprintReadOnly) bool bUploadStarted=false;
+ UPROPERTY(BlueprintReadOnly) bool bEvacStarted=false;
+ UPROPERTY(EditAnywhere) FVector EvacLocation=FVector(-2600,180,-540);
  UPROPERTY(BlueprintReadOnly) bool bKeeperSpawned=false;
  UPROPERTY(BlueprintReadOnly) EVarcoObjective Objective=EVarcoObjective::Radio;
  UPROPERTY(BlueprintReadOnly) float HoldProgress=0;
