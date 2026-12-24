@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 #include "VarcoSurvival.h"
 #include "VarcoGate.h"
+#include "VarcoWallWeapon.h"
 #include "VarcoFusionStation.h"
 #include "VarcoPowerSwitch.h"
 #include "VarcoPerkMachine.h"
@@ -89,7 +90,7 @@ void AVarcoOperator::Interact(){
  FHitResult Hit; FCollisionQueryParams Params;Params.AddIgnoredActor(this);
  FVector Start=Camera->GetComponentLocation();
  if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*250,ECC_Visibility,Params))
- {if(auto* Gate=Cast<AVarcoGate>(Hit.GetActor()))Gate->Purchase(this); else if(Cast<AVarcoMysteryBox>(Hit.GetActor()))BuyMysteryWeapon();else if(auto* Fusion=Cast<AVarcoFusionStation>(Hit.GetActor()))Fusion->Purchase(this);else if(auto* Panel=Cast<AVarcoPowerSwitch>(Hit.GetActor()))Panel->Activate();else if(auto* Machine=Cast<AVarcoPerkMachine>(Hit.GetActor()))Machine->Purchase(this);else if(auto* Locker=Cast<AVarcoNBCStation>(Hit.GetActor()))Locker->Equip(this);else if(auto* Station=Cast<AVarcoMissionStation>(Hit.GetActor()))Station->Interact(this);}
+ {if(auto* Gate=Cast<AVarcoGate>(Hit.GetActor()))Gate->Purchase(this); else if(auto* Rack=Cast<AVarcoWallWeapon>(Hit.GetActor()))Rack->Purchase(this);else if(Cast<AVarcoMysteryBox>(Hit.GetActor()))BuyMysteryWeapon();else if(auto* Fusion=Cast<AVarcoFusionStation>(Hit.GetActor()))Fusion->Purchase(this);else if(auto* Panel=Cast<AVarcoPowerSwitch>(Hit.GetActor()))Panel->Activate();else if(auto* Machine=Cast<AVarcoPerkMachine>(Hit.GetActor()))Machine->Purchase(this);else if(auto* Locker=Cast<AVarcoNBCStation>(Hit.GetActor()))Locker->Equip(this);else if(auto* Station=Cast<AVarcoMissionStation>(Hit.GetActor()))Station->Interact(this);}
 }
 bool AVarcoOperator::UseItem(int32 Index){
  if(bDowned||!Inventory||!Inventory->Items.IsValidIndex(Index))return false;
@@ -192,3 +193,10 @@ bool AVarcoOperator::ClaimDepotWallet(){
 
 float AVarcoOperator::DamageMultiplier() const {const float M[]={1.f,2.f,3.f,4.5f};return M[FMath::Clamp(FusionLevel,0,3)]*(Perks.Contains(13)?1.32f:1.f);}
 bool AVarcoOperator::UpgradeWeapon(){const int32 Cost[]={5000,15000,30000};if(bDowned||FusionLevel<0||FusionLevel>=3||Points<Cost[FusionLevel])return false;Points-=Cost[FusionLevel];++FusionLevel;return true;}
+
+bool AVarcoOperator::BuyWallWeapon(int32 Id,int32 Price){
+ if(bDowned||Id<0||Id>6||Price<=0)return false;
+ const int32 Mag=UVarcoEconomy::Weapon(Id).Magazine;
+ if(GunId==Id||OtherGun==Id){const bool Active=GunId==Id;int32& Stock=Active?Reserve:OtherReserve;const int32 Level=Active?FusionLevel:OtherFusionLevel;const int32 Cost=Level>0?4500:Price/2;if(Points<Cost||Stock>=Mag*4)return false;Points-=Cost;Stock=Mag*4;return true;}
+ if(Points<Price||!EquipWeapon(Id))return false;Points-=Price;return true;
+}
