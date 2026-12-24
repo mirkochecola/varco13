@@ -1,6 +1,7 @@
 #include "VarcoBunkerMode.h"
 #include "VarcoHUD.h"
 #include "VarcoGate.h"
+#include "VarcoPowerSwitch.h"
 #include "VarcoMysteryBox.h"
 #include "VarcoWaveDirector.h"
 #include "VarcoChaser.h"
@@ -24,9 +25,9 @@ void AVarcoBunkerMode::BeginPlay(){
  auto* A=GetWorld()->SpawnActor<AStaticMeshActor>(P,FRotator::ZeroRotator);
  if(A){auto* C=A->GetStaticMeshComponent();C->SetMobility(EComponentMobility::Movable);C->SetStaticMesh(Cube);C->SetWorldScale3D(S);C->SetCollisionProfileName(TEXT("BlockAll"));if(BaseMaterial){auto* M=UMaterialInstanceDynamic::Create(BaseMaterial,C);if(M){M->SetVectorParameterValue(TEXT("Color"),Tint);C->SetMaterial(0,M);}}}
  };
- auto Light=[&](FVector P,FLinearColor Color,float Intensity){
+ auto Light=[&](FVector P,FLinearColor Color,float Intensity)->APointLight*{
  auto* A=GetWorld()->SpawnActor<APointLight>(P,FRotator::ZeroRotator);
- if(A){auto* C=A->GetPointLightComponent();C->SetMobility(EComponentMobility::Movable);C->SetLightColor(Color);C->SetIntensity(Intensity);C->SetAttenuationRadius(650);C->SetCastShadows(false);}
+ if(A){auto* C=A->GetPointLightComponent();C->SetMobility(EComponentMobility::Movable);C->SetLightColor(Color);C->SetIntensity(Intensity);C->SetAttenuationRadius(650);C->SetCastShadows(false);}return A;
  };
  // 60 x 40 m single-floor blockout; central corridor along X.
  Block(FVector(0,0,-50),FVector(60,40,1));
@@ -58,6 +59,11 @@ void AVarcoBunkerMode::BeginPlay(){
  Light(FVector(0,200,260),FLinearColor(.65,.75,1),450);
  Light(FVector(-2000,-1100,260),FLinearColor(.55,.65,.8),280);
  Light(FVector(2000,1100,260),FLinearColor(.7,.85,.65),180);
+ auto* Panel=GetWorld()->SpawnActor<AVarcoPowerSwitch>(FVector(2400,1600,130),FRotator::ZeroRotator);
+ if(Panel)for(float X:{-2000.f,0.f,2000.f})for(float Y:{-1100.f,1100.f}){
+ auto* L=Light(FVector(X,Y,260),FLinearColor(.65,.72,.8),350);
+ if(L){L->GetPointLightComponent()->SetVisibility(false);Panel->PoweredLights.Add(L);}
+ }
  GetWorld()->SpawnActor<AVarcoMysteryBox>(FVector(500,1000,40),FRotator::ZeroRotator);
  if(!UGameplayStatics::HasOption(OptionsString,TEXT("Solo"))&&GetGameInstance()->GetNumLocalPlayers()<2){
  GetWorld()->SpawnActor<APlayerStart>(FVector(200,0,110),FRotator::ZeroRotator);UGameplayStatics::CreatePlayer(this,1,true);
