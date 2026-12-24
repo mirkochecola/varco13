@@ -1,5 +1,6 @@
 #include "VarcoBunkerMode.h"
 #include "VarcoHUD.h"
+#include "VarcoFusionStation.h"
 #include "VarcoHazardZone.h"
 #include "VarcoNBCStation.h"
 #include "VarcoMission.h"
@@ -123,6 +124,7 @@ void AVarcoBunkerMode::BeginPlay(){
  auto* L=Light(FVector(X,Y,260),FLinearColor(.65,.72,.8),350);
  if(L){L->GetPointLightComponent()->SetVisibility(false);Panel->PoweredLights.Add(L);}
  }
+ auto* Fusion=GetWorld()->SpawnActor<AVarcoFusionStation>(FVector(-2100,180,-500),FRotator::ZeroRotator);if(Fusion)Fusion->Power=Panel;
  const int32 PerkIds[]={11,12,13,17};
  const FVector PerkPositions[]={FVector(-2000,-1750,90),FVector(0,-1750,90),FVector(2000,-1750,90),FVector(-2000,1750,90)};
  for(int32 N=0;N<4;++N){auto* M=GetWorld()->SpawnActor<AVarcoPerkMachine>(PerkPositions[N],FRotator::ZeroRotator);if(M){M->PerkId=PerkIds[N];M->Power=Panel;}}
