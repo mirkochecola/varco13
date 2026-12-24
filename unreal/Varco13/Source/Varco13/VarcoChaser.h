@@ -10,4 +10,6 @@ public:
  virtual void Tick(float DeltaSeconds) override;
 private:
  float AttackCooldown=0;
+ float RetargetClock=0;
+ TWeakObjectPtr<class AVarcoOperator> CachedTarget;
 };
