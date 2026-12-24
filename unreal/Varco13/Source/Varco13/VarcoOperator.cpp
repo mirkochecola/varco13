@@ -1,4 +1,6 @@
 #include "VarcoOperator.h"
+#include "VarcoInventory.h"
+#include "VarcoGate.h"
 #include "VarcoInfected.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -8,6 +10,7 @@
 #include "TimerManager.h"
 #include "Kismet/GameplayStatics.h"
 AVarcoOperator::AVarcoOperator(){
+ Inventory=CreateDefaultSubobject<UVarcoInventory>(TEXT("Inventory"));
  Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
  Camera->SetupAttachment(GetRootComponent()); Camera->SetRelativeLocation(FVector(0,0,64)); Camera->bUsePawnControlRotation=true;
  Torch=CreateDefaultSubobject<USpotLightComponent>(TEXT("Torch")); Torch->SetupAttachment(Camera); Torch->SetVisibility(false); Torch->SetIntensity(2500); Torch->SetAttenuationRadius(1800);
@@ -17,6 +20,7 @@ void AVarcoOperator::SetupPlayerInputComponent(UInputComponent* I){
  Super::SetupPlayerInputComponent(I);
  I->BindAxis("Forward",this,&AVarcoOperator::Forward); I->BindAxis("Right",this,&AVarcoOperator::Right);
  I->BindAxis("Turn",this,&AVarcoOperator::Turn); I->BindAxis("Look",this,&AVarcoOperator::Look);
+ I->BindAction("Interact",IE_Pressed,this,&AVarcoOperator::Interact);
  I->BindAction("Fire",IE_Pressed,this,&AVarcoOperator::Fire); I->BindAction("Reload",IE_Pressed,this,&AVarcoOperator::Reload);
  I->BindAction("Torch",IE_Pressed,this,&AVarcoOperator::ToggleTorch);
  I->BindAction("Jump",IE_Pressed,this,&ACharacter::Jump); I->BindAction("Jump",IE_Released,this,&ACharacter::StopJumping);
@@ -43,5 +47,24 @@ void AVarcoOperator::Reload(){if(!bDowned && Ammo<8 && Reserve>0 && !GetWorldTim
 void AVarcoOperator::FinishReload(){if(bDowned)return; int32 N=FMath::Min(8-Ammo,Reserve); Ammo+=N; Reserve-=N;}
 void AVarcoOperator::Award(int32 Value){Points+=Value;}
 float AVarcoOperator::TakeDamage(float Damage, FDamageEvent const& Event,AController* Instigator,AActor* Causer){
- if(bDowned)return 0; float Applied=FMath::Clamp(Damage,0.f,Health); Health-=Applied; if(Health<=0){bDowned=true;GetCharacterMovement()->DisableMovement();}return Applied;
+ if(bDowned)return 0; float Incoming=FMath::Max(0.f,Damage); float Absorbed=FMath::Min(Shield,Incoming); Shield-=Absorbed; float Applied=FMath::Clamp(Incoming-Absorbed,0.f,Health); Health-=Applied; if(Health<=0){bDowned=true;GetCharacterMovement()->DisableMovement();}return Applied;
+}
+void AVarcoOperator::Interact(){
+ if(bDowned)return; FHitResult Hit; FCollisionQueryParams Params;Params.AddIgnoredActor(this);
+ FVector Start=Camera->GetComponentLocation();
+ if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*250,ECC_Visibility,Params))
+ if(auto* Gate=Cast<AVarcoGate>(Hit.GetActor()))Gate->Purchase(this);
+}
+bool AVarcoOperator::UseItem(int32 Index){
+ if(bDowned||!Inventory||!Inventory->Items.IsValidIndex(Index))return false;
+ switch(Inventory->Items[Index].Id){
+ case 0: if(Health>=100)return false;Health=FMath::Min(100.f,Health+35);break;
+ case 1: Health=FMath::Min(100.f,Health+20);break;
+ case 2: Food=FMath::Min(100.f,Food+50);break;
+ case 3: Reserve+=40;break;
+ case 4: Infection=FMath::Max(0.f,Infection-60);break;
+ case 5: Shield=55;break;
+ case 8: if(Health>=100)return false;Health=FMath::Min(100.f,Health+90);break;
+ default:return false;
+ }return Inventory->RemoveItem(Index);
 }
