@@ -3,6 +3,7 @@
 #include "GameFramework/Character.h"
 #include "VarcoOperator.generated.h"
 class UCameraComponent;
+class UVarcoInventory;
 class USpotLightComponent;
 UCLASS()
 class VARCO13_API AVarcoOperator : public ACharacter {
@@ -19,9 +20,14 @@ public:
  UPROPERTY(BlueprintReadOnly) bool bDowned=false;
  virtual float TakeDamage(float Damage, FDamageEvent const& Event, AController* Instigator, AActor* Causer) override;
  void Award(int32 Value);
+ UPROPERTY(VisibleAnywhere,BlueprintReadOnly) TObjectPtr<UVarcoInventory> Inventory;
+ UFUNCTION(BlueprintCallable) bool UseItem(int32 Index);
+ UPROPERTY(BlueprintReadOnly) float Food=85;
+ UPROPERTY(BlueprintReadOnly) float Infection=0;
+ UPROPERTY(BlueprintReadOnly) float Shield=0;
 private:
  void Forward(float V); void Right(float V); void Turn(float V); void Look(float V);
- void Fire(); void Reload(); void FinishReload(); void ToggleTorch(); void Sprint(); void Walk();
+ void Interact(); void Fire(); void Reload(); void FinishReload(); void ToggleTorch(); void Sprint(); void Walk();
  FTimerHandle ReloadTimer;
  double NextShot=0;
 };
