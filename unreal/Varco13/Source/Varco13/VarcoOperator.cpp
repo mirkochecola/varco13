@@ -79,7 +79,7 @@ bool AVarcoOperator::EquipWeapon(int32 Id){
  GunId=Id;Ammo=Stats.Magazine;Reserve=Stats.Magazine*4;return true;
 }
 bool AVarcoOperator::BuyMysteryWeapon(){
- if(bDowned||Points<350)return false;
- Points-=350;int32 Id=UVarcoEconomy::RollMysteryBox();
+ if(bDowned||Points<950)return false;
+ Points-=950;int32 Id=UVarcoEconomy::RollMysteryBox();
  return Id>=0 && EquipWeapon(Id);
 }
