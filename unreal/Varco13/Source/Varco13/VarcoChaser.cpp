@@ -1,6 +1,6 @@
 #include "VarcoChaser.h"
 #include "VarcoOperator.h"
-#include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -24,10 +24,11 @@ void AVarcoChaser::Tick(float Dt){
  Super::Tick(Dt); if(bDead)return;
  AttackCooldown=FMath::Max(0.f,AttackCooldown-Dt);
  AVarcoOperator* Target=nullptr; float Best=MAX_flt;
- for(TActorIterator<AVarcoOperator> It(GetWorld());It;++It){
- if(It->bDowned)continue;
- float D=FVector::DistSquared(It->GetActorLocation(),GetActorLocation());
- if(D<Best){Best=D;Target=*It;}
+ for(auto It=GetWorld()->GetPlayerControllerIterator();It;++It){
+ auto* PC=It->Get();auto* P=PC?Cast<AVarcoOperator>(PC->GetPawn()):nullptr;
+ if(!P||P->bDowned)continue;
+ float D=FVector::DistSquared(P->GetActorLocation(),GetActorLocation());
+ if(D<Best){Best=D;Target=P;}
  }
  if(!Target)return;
  FVector Delta=Target->GetActorLocation()-GetActorLocation(); Delta.Z=0;
