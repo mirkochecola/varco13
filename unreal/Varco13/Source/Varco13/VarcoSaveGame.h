@@ -13,6 +13,7 @@ class VARCO13_API UVarcoSaveGame : public USaveGame {
  GENERATED_BODY()
 public:
  UPROPERTY(EditAnywhere,BlueprintReadWrite,SaveGame) int32 BestWave=0;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite,SaveGame) int32 SuccessfulExtractions=0;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,SaveGame) FVarcoDepot Alfa;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,SaveGame) FVarcoDepot Bravo;
  UPROPERTY(EditAnywhere,BlueprintReadWrite,SaveGame) bool bBodycam=true;
