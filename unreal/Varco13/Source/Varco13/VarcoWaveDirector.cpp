@@ -33,3 +33,8 @@ void AVarcoWaveDirector::Step(){
  Enemy->Configure(Wave,Variant,Boss);Active.Add(Enemy);
  if(Boss)--BossRemaining;else --Remaining;
 }
+void AVarcoWaveDirector::FinishVictory(){
+ bVictory=true;GetWorldTimerManager().ClearTimer(Timer);
+ for(auto& E:Active)if(E.IsValid())E->Destroy();
+ Active.Empty();AliveEnemies=0;Remaining=0;
+}
