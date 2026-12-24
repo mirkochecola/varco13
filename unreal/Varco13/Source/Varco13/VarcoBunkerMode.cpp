@@ -3,6 +3,7 @@
 #include "VarcoHazardZone.h"
 #include "VarcoNBCStation.h"
 #include "VarcoMission.h"
+#include "VarcoMissionStation.h"
 #include "VarcoGate.h"
 #include "VarcoPowerSwitch.h"
 #include "VarcoPerkMachine.h"
@@ -68,7 +69,22 @@ void AVarcoBunkerMode::BeginPlay(){
  if(Z)Z->Exposure=Y<0?1.5f:2.5f;
  }
  GetWorld()->SpawnActor<AVarcoNBCStation>(FVector(-600,220,-505),FRotator::ZeroRotator);
- auto* Mission=GetWorld()->SpawnActor<AVarcoMission>();if(Mission)Mission->Initialize();
+ auto* Mission=GetWorld()->SpawnActor<AVarcoMission>();if(Mission){
+ Mission->Initialize();
+ auto Station=[&](FVector Pos,EVarcoObjective Stage,int32 Receiver=7){
+ auto* S=GetWorld()->SpawnActor<AVarcoMissionStation>(Pos,FRotator::ZeroRotator);
+ if(S){S->Mission=Mission;S->Stage=Stage;S->ReceiverId=Receiver;}
+ };
+ Station(FVector(-400,-220,60),EVarcoObjective::Radio);
+ Station(FVector(-2000,-900,60),EVarcoObjective::Receivers,7);
+ Station(FVector(0,-900,60),EVarcoObjective::Receivers,8);
+ Station(FVector(2000,-900,60),EVarcoObjective::Receivers,9);
+ Station(FVector(-1800,220,-540),EVarcoObjective::Pumps);
+ Station(FVector(-2400,-220,60),EVarcoObjective::Antenna);
+ Station(FVector(800,1000,60),EVarcoObjective::Hospital);
+ Station(FVector(-400,220,-540),EVarcoObjective::NBC);
+ Station(FVector(-2600,-220,-540),EVarcoObjective::Reactor);
+ }
  Block(FVector(0,0,350),FVector(60,40,1));
  for(float Y:{-2000.f,2000.f})Block(FVector(0,Y,150),FVector(60,.3,3));
  for(float X:{-3000.f,3000.f})Block(FVector(X,0,150),FVector(.3,40,3));
