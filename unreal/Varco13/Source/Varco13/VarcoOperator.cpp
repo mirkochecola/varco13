@@ -1,4 +1,5 @@
 #include "VarcoOperator.h"
+#include "VarcoEconomy.h"
 #include "VarcoInventory.h"
 #include "VarcoGate.h"
 #include "VarcoInfected.h"
@@ -36,15 +37,15 @@ void AVarcoOperator::ToggleTorch(){Torch->ToggleVisibility();}
 void AVarcoOperator::Fire(){
  if(bDowned || GetWorldTimerManager().IsTimerActive(ReloadTimer) || GetWorld()->GetTimeSeconds()<NextShot)return;
  if(Ammo<=0){Reload();return;}
- --Ammo; NextShot=GetWorld()->GetTimeSeconds()+0.205;
+ --Ammo; NextShot=GetWorld()->GetTimeSeconds()+UVarcoEconomy::Weapon(GunId).Interval;
  FHitResult Hit; FCollisionQueryParams Params; Params.AddIgnoredActor(this);
  const FVector Start=Camera->GetComponentLocation();
  if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*6400,ECC_Visibility,Params)){
- if(AVarcoInfected* Enemy=Cast<AVarcoInfected>(Hit.GetActor())) Enemy->ReceiveShot(this,55.f,false);
+ if(AVarcoInfected* Enemy=Cast<AVarcoInfected>(Hit.GetActor())) Enemy->ReceiveShot(this,UVarcoEconomy::Weapon(GunId).Damage,false);
  }
 }
-void AVarcoOperator::Reload(){if(!bDowned && Ammo<8 && Reserve>0 && !GetWorldTimerManager().IsTimerActive(ReloadTimer))GetWorldTimerManager().SetTimer(ReloadTimer,this,&AVarcoOperator::FinishReload,1.38f,false);}
-void AVarcoOperator::FinishReload(){if(bDowned)return; int32 N=FMath::Min(8-Ammo,Reserve); Ammo+=N; Reserve-=N;}
+void AVarcoOperator::Reload(){if(!bDowned && Ammo<UVarcoEconomy::Weapon(GunId).Magazine && Reserve>0 && !GetWorldTimerManager().IsTimerActive(ReloadTimer))GetWorldTimerManager().SetTimer(ReloadTimer,this,&AVarcoOperator::FinishReload,UVarcoEconomy::Weapon(GunId).Reload,false);}
+void AVarcoOperator::FinishReload(){if(bDowned)return; int32 N=FMath::Min(UVarcoEconomy::Weapon(GunId).Magazine-Ammo,Reserve); Ammo+=N; Reserve-=N;}
 void AVarcoOperator::Award(int32 Value){Points+=Value;}
 float AVarcoOperator::TakeDamage(float Damage, FDamageEvent const& Event,AController* Instigator,AActor* Causer){
  if(bDowned)return 0; float Incoming=FMath::Max(0.f,Damage); float Absorbed=FMath::Min(Shield,Incoming); Shield-=Absorbed; float Applied=FMath::Clamp(Incoming-Absorbed,0.f,Health); Health-=Applied; if(Health<=0){bDowned=true;GetCharacterMovement()->DisableMovement();}return Applied;
@@ -67,4 +68,18 @@ bool AVarcoOperator::UseItem(int32 Index){
  case 8: if(Health>=100)return false;Health=FMath::Min(100.f,Health+90);break;
  default:return false;
  }return Inventory->RemoveItem(Index);
+}
+
+FString AVarcoOperator::WeaponName() const{return UVarcoEconomy::Weapon(GunId).Name;}
+bool AVarcoOperator::EquipWeapon(int32 Id){
+ if(bDowned||Id<0||Id>=7)return false;
+ GetWorldTimerManager().ClearTimer(ReloadTimer);
+ auto Stats=UVarcoEconomy::Weapon(Id);
+ if(GunId==Id){Reserve+=Stats.Magazine*3;return true;}
+ GunId=Id;Ammo=Stats.Magazine;Reserve=Stats.Magazine*4;return true;
+}
+bool AVarcoOperator::BuyMysteryWeapon(){
+ if(bDowned||Points<350)return false;
+ Points-=350;int32 Id=UVarcoEconomy::RollMysteryBox();
+ return Id>=0 && EquipWeapon(Id);
 }
