@@ -1,5 +1,6 @@
 #include "VarcoHUD.h"
 #include "VarcoOperator.h"
+#include "VarcoSurvival.h"
 #include "VarcoWaveDirector.h"
 #include "Engine/Canvas.h"
 #include "EngineUtils.h"
@@ -10,6 +11,8 @@ void AVarcoHUD::DrawHUD(){
  FLinearColor Cyan(.5f,.9f,.92f), White=FLinearColor::White;
  DrawRect(FLinearColor(0,0,0,.65f),16,H-110,220,94);
  DrawText(FString::Printf(TEXT("CIBO %d  INFEZIONE %d%%"),FMath::RoundToInt(P->Food),FMath::RoundToInt(P->Infection)),White,24,H-105);
+ if(P->Survival&&P->Survival->bNBC)DrawText(TEXT("NBC ATTIVA"),Cyan,24,H-132);
+ else if(P->Infection>=75)DrawText(TEXT("CONTAMINAZIONE CRITICA"),FLinearColor::Red,24,H-132);
  DrawText(FString::Printf(TEXT("SALUTE %d"),FMath::CeilToInt(P->Health)),White,24,H-84,nullptr,1.2f);
  DrawRect(FLinearColor(.2f,.2f,.2f,1),24,H-58,180,7);
  DrawRect(Cyan,24,H-58,180*FMath::Clamp(P->Health/P->MaxHealth,0.f,1.f),7);
