@@ -31,6 +31,9 @@ public:
  UPROPERTY(BlueprintReadOnly) float Shield=0;
 private:
  void Forward(float V); void Right(float V); void Turn(float V); void Look(float V);
+ void EndInteract(); void CompleteRevive();
+ TWeakObjectPtr<AVarcoOperator> ReviveTarget;
+ FTimerHandle ReviveTimer;
  void StartFire(); void StopFire(); void SwitchWeapon(); void Interact(); void Fire(); void Reload(); void FinishReload(); void ToggleTorch(); void Sprint(); void Walk();
  FTimerHandle ReloadTimer, FireTimer;
  int32 OtherGun=INDEX_NONE, OtherAmmo=0, OtherReserve=0;
