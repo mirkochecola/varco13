@@ -12,6 +12,10 @@ class VARCO13_API AVarcoOperator : public ACharacter {
 public:
  AVarcoOperator();
  virtual void Tick(float DeltaSeconds) override;
+ UFUNCTION(BlueprintCallable) bool WithdrawDepotItem(int32 Index);
+ UFUNCTION(BlueprintCallable) bool ClaimDepotWallet();
+ UFUNCTION(BlueprintPure) TArray<int32> DepotItems() const;
+ UFUNCTION(BlueprintPure) int32 DepotWallet() const;
  virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
  UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<UCameraComponent> Camera;
  UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<USpotLightComponent> Torch;
