@@ -12,6 +12,11 @@ class VARCO13_API AVarcoOperator : public ACharacter {
 public:
  AVarcoOperator();
  virtual void Tick(float DeltaSeconds) override;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite) bool bBodycam=true;
+ UPROPERTY(EditAnywhere,BlueprintReadWrite) float BodycamStrength=.65f;
+ UPROPERTY(BlueprintReadOnly) bool bAiming=false;
+ void StartAim(); void StopAim();
+ float BobPhase=0;
  UFUNCTION(BlueprintCallable) bool WithdrawDepotItem(int32 Index);
  UFUNCTION(BlueprintCallable) bool ClaimDepotWallet();
  UFUNCTION(BlueprintPure) TArray<int32> DepotItems() const;
