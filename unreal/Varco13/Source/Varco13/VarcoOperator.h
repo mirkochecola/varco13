@@ -59,6 +59,7 @@ private:
  void StartFire(); void StopFire(); void SwitchWeapon(); void Interact(); void Fire(); void Reload(); void FinishReload(); void ToggleTorch(); void Sprint(); void Walk();
  FTimerHandle ReloadTimer, FireTimer;
  int32 OtherGun=INDEX_NONE, OtherAmmo=0, OtherReserve=0, OtherFusionLevel=0;
+ int32 ThirdGun=INDEX_NONE, ThirdAmmo=0, ThirdReserve=0, ThirdFusionLevel=0;
  double NextShot=0;
  double LastDamageTime=0;
 };
