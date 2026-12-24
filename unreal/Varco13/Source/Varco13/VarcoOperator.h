@@ -18,6 +18,9 @@ public:
  UPROPERTY(BlueprintReadOnly) int32 Reserve=64;
  UPROPERTY(BlueprintReadOnly) int32 Points=0;
  UPROPERTY(BlueprintReadOnly) float Health=100;
+ UPROPERTY(BlueprintReadOnly) float MaxHealth=100;
+ UPROPERTY(BlueprintReadOnly) TArray<int32> Perks;
+ UFUNCTION(BlueprintCallable) bool BuyPerk(int32 Id);
  UPROPERTY(BlueprintReadOnly) bool bDowned=false;
  virtual float TakeDamage(float Damage, FDamageEvent const& Event, AController* Instigator, AActor* Causer) override;
  void Award(int32 Value);
