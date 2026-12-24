@@ -19,6 +19,7 @@
 #include "Components/InputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/World.h"
+#include "Engine/DamageEvents.h"
 #include "EngineUtils.h"
 #include "TimerManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -76,17 +77,17 @@ void AVarcoOperator::Fire(){
  if(AVarcoInfected* Enemy=Cast<AVarcoInfected>(Hit.GetActor())) {const bool bHeadshot=Hit.ImpactPoint.Z>Enemy->GetActorLocation().Z+45.f;Enemy->ReceiveShot(this,UVarcoEconomy::Weapon(GunId).Damage*DamageMultiplier(),bHeadshot);}
  }
 }
-void AVarcoOperator::Reload(){if(!bDowned && Ammo<UVarcoEconomy::Weapon(GunId).Magazine && Reserve>0 && !GetWorldTimerManager().IsTimerActive(ReloadTimer))GetWorldTimerManager().SetTimer(ReloadTimer,this,&AVarcoOperator::FinishReload,UVarcoEconomy::Weapon(GunId).Reload/(Perks.Contains(12)?1.6f:1.f),false);}
+void AVarcoOperator::Reload(){if(!bDowned && Ammo<UVarcoEconomy::Weapon(GunId).Magazine && Reserve>0 && !GetWorldTimerManager().IsTimerActive(ReloadTimer))GetWorldTimerManager().SetTimer(ReloadTimer,this,&AVarcoOperator::FinishReload,UVarcoEconomy::Weapon(GunId).Reload/((Perks.Contains(12)?1.6f:1.f)*(Perks.Contains(19)?1.4f:1.f)),false);}
 void AVarcoOperator::FinishReload(){if(bDowned)return; int32 N=FMath::Min(UVarcoEconomy::Weapon(GunId).Magazine-Ammo,Reserve); Ammo+=N; Reserve-=N;}
 void AVarcoOperator::Award(int32 Value){Points+=Value*(GetWorld()->GetTimeSeconds()<DoublePointsUntil?2:1);}
 bool AVarcoOperator::HasInstaKill() const{return GetWorld()->GetTimeSeconds()<InstaKillUntil;}
 void AVarcoOperator::ApplyPowerup(int32 Kind){if(bDowned)return;const double Now=GetWorld()->GetTimeSeconds();if(Kind==0){Ammo=UVarcoEconomy::Weapon(GunId).Magazine;Reserve=GunId==7?12:Ammo*4;if(OtherGun>=0){OtherAmmo=UVarcoEconomy::Weapon(OtherGun).Magazine;OtherReserve=OtherGun==7?12:OtherAmmo*4;}}else if(Kind==1)DoublePointsUntil=Now+30;else if(Kind==2)InstaKillUntil=Now+20;}
 float AVarcoOperator::TakeDamage(float Damage, FDamageEvent const& Event,AController* Instigator,AActor* Causer){
- if(bDowned)return 0; float Incoming=FMath::Max(0.f,Damage); float Absorbed=FMath::Min(Shield,Incoming); Shield-=Absorbed;if(Incoming>0)LastDamageTime=GetWorld()->GetTimeSeconds(); float Applied=FMath::Clamp(Incoming-Absorbed,0.f,Health); Health-=Applied; if(Health<=0){bDowned=true;Perks.Reset();MaxHealth=100;Walk();EndInteract();StopFire();GetWorldTimerManager().ClearTimer(ReloadTimer);GetCharacterMovement()->DisableMovement();}return Applied;
+ if(bDowned)return 0; float Incoming=FMath::Max(0.f,Damage);if(Perks.Contains(21)&&Event.IsOfType(FRadialDamageEvent::ClassID))Incoming*=.5f; float Absorbed=FMath::Min(Shield,Incoming); Shield-=Absorbed;if(Incoming>0)LastDamageTime=GetWorld()->GetTimeSeconds(); float Applied=FMath::Clamp(Incoming-Absorbed,0.f,Health); Health-=Applied; if(Health<=0){bDowned=true;Perks.Reset();ThirdGun=INDEX_NONE;ThirdAmmo=ThirdReserve=ThirdFusionLevel=0;MaxHealth=100;Walk();EndInteract();StopFire();GetWorldTimerManager().ClearTimer(ReloadTimer);GetCharacterMovement()->DisableMovement();}return Applied;
 }
 void AVarcoOperator::Interact(){
  if(bDowned)return;
- for(TActorIterator<AVarcoOperator> It(GetWorld());It;++It){auto* Ally=*It; if(Ally!=this && Ally->bDowned && FVector::DistSquared(GetActorLocation(),Ally->GetActorLocation())<FMath::Square(180.f)){ReviveTarget=Ally;GetWorldTimerManager().SetTimer(ReviveTimer,this,&AVarcoOperator::CompleteRevive,3.f,false);return;}}
+ for(TActorIterator<AVarcoOperator> It(GetWorld());It;++It){auto* Ally=*It; if(Ally!=this && Ally->bDowned && FVector::DistSquared(GetActorLocation(),Ally->GetActorLocation())<FMath::Square(180.f)){ReviveTarget=Ally;GetWorldTimerManager().SetTimer(ReviveTimer,this,&AVarcoOperator::CompleteRevive,Perks.Contains(20)?1.5f:3.f,false);return;}}
  FHitResult Hit; FCollisionQueryParams Params;Params.AddIgnoredActor(this);
  FVector Start=Camera->GetComponentLocation();
  if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*250,ECC_Visibility,Params))
@@ -112,7 +113,7 @@ bool AVarcoOperator::EquipWeapon(int32 Id){
  GetWorldTimerManager().ClearTimer(ReloadTimer);
  auto Stats=UVarcoEconomy::Weapon(Id);
  if(GunId==Id){Reserve+=Stats.Magazine*3;return true;}
- StopFire(); if(OtherGun==INDEX_NONE){OtherGun=GunId;OtherAmmo=Ammo;OtherReserve=Reserve;OtherFusionLevel=FusionLevel;} else if(OtherGun==Id){SwitchWeapon();return true;} GunId=Id;FusionLevel=0;Ammo=Stats.Magazine;Reserve=Id==7?12:Stats.Magazine*4;return true;
+ StopFire(); if(OtherGun==INDEX_NONE){OtherGun=GunId;OtherAmmo=Ammo;OtherReserve=Reserve;OtherFusionLevel=FusionLevel;} else if(OtherGun==Id){Swap(GunId,OtherGun);Swap(Ammo,OtherAmmo);Swap(Reserve,OtherReserve);Swap(FusionLevel,OtherFusionLevel);return true;} else if(ThirdGun==Id){Swap(GunId,ThirdGun);Swap(Ammo,ThirdAmmo);Swap(Reserve,ThirdReserve);Swap(FusionLevel,ThirdFusionLevel);return true;}else if(Perks.Contains(18)&&ThirdGun==INDEX_NONE){ThirdGun=GunId;ThirdAmmo=Ammo;ThirdReserve=Reserve;ThirdFusionLevel=FusionLevel;} GunId=Id;FusionLevel=0;Ammo=Stats.Magazine;Reserve=Id==7?12:Stats.Magazine*4;return true;
 }
 bool AVarcoOperator::BuyMysteryWeapon(){
  if(bDowned||Points<950)return false;
@@ -128,6 +129,7 @@ void AVarcoOperator::SwitchWeapon(){
  if(bDowned||OtherGun==INDEX_NONE)return;
  StopFire();GetWorldTimerManager().ClearTimer(ReloadTimer);
  Swap(GunId,OtherGun);Swap(Ammo,OtherAmmo);Swap(Reserve,OtherReserve);Swap(FusionLevel,OtherFusionLevel);
+ if(ThirdGun!=INDEX_NONE){Swap(OtherGun,ThirdGun);Swap(OtherAmmo,ThirdAmmo);Swap(OtherReserve,ThirdReserve);Swap(OtherFusionLevel,ThirdFusionLevel);}
 }
 
 void AVarcoOperator::EndInteract(){GetWorldTimerManager().ClearTimer(ReviveTimer);ReviveTarget.Reset();}
