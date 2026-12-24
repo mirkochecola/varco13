@@ -2,6 +2,7 @@
 #include "VarcoEconomy.h"
 #include "VarcoInventory.h"
 #include "VarcoGate.h"
+#include "VarcoMysteryBox.h"
 #include "VarcoInfected.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SpotLightComponent.h"
@@ -22,7 +23,7 @@ void AVarcoOperator::SetupPlayerInputComponent(UInputComponent* I){
  I->BindAxis("Forward",this,&AVarcoOperator::Forward); I->BindAxis("Right",this,&AVarcoOperator::Right);
  I->BindAxis("Turn",this,&AVarcoOperator::Turn); I->BindAxis("Look",this,&AVarcoOperator::Look);
  I->BindAction("Interact",IE_Pressed,this,&AVarcoOperator::Interact);
- I->BindAction("Fire",IE_Pressed,this,&AVarcoOperator::Fire); I->BindAction("Reload",IE_Pressed,this,&AVarcoOperator::Reload);
+ I->BindAction("Fire",IE_Pressed,this,&AVarcoOperator::StartFire); I->BindAction("Fire",IE_Released,this,&AVarcoOperator::StopFire); I->BindAction("SwitchWeapon",IE_Pressed,this,&AVarcoOperator::SwitchWeapon); I->BindAction("Reload",IE_Pressed,this,&AVarcoOperator::Reload);
  I->BindAction("Torch",IE_Pressed,this,&AVarcoOperator::ToggleTorch);
  I->BindAction("Jump",IE_Pressed,this,&ACharacter::Jump); I->BindAction("Jump",IE_Released,this,&ACharacter::StopJumping);
  I->BindAction("Sprint",IE_Pressed,this,&AVarcoOperator::Sprint); I->BindAction("Sprint",IE_Released,this,&AVarcoOperator::Walk);
@@ -54,7 +55,7 @@ void AVarcoOperator::Interact(){
  if(bDowned)return; FHitResult Hit; FCollisionQueryParams Params;Params.AddIgnoredActor(this);
  FVector Start=Camera->GetComponentLocation();
  if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*250,ECC_Visibility,Params))
- if(auto* Gate=Cast<AVarcoGate>(Hit.GetActor()))Gate->Purchase(this);
+ {if(auto* Gate=Cast<AVarcoGate>(Hit.GetActor()))Gate->Purchase(this); else if(Cast<AVarcoMysteryBox>(Hit.GetActor()))BuyMysteryWeapon();}
 }
 bool AVarcoOperator::UseItem(int32 Index){
  if(bDowned||!Inventory||!Inventory->Items.IsValidIndex(Index))return false;
@@ -76,10 +77,20 @@ bool AVarcoOperator::EquipWeapon(int32 Id){
  GetWorldTimerManager().ClearTimer(ReloadTimer);
  auto Stats=UVarcoEconomy::Weapon(Id);
  if(GunId==Id){Reserve+=Stats.Magazine*3;return true;}
- GunId=Id;Ammo=Stats.Magazine;Reserve=Stats.Magazine*4;return true;
+ StopFire(); if(OtherGun==INDEX_NONE){OtherGun=GunId;OtherAmmo=Ammo;OtherReserve=Reserve;} else if(OtherGun==Id){SwitchWeapon();return true;} GunId=Id;Ammo=Stats.Magazine;Reserve=Stats.Magazine*4;return true;
 }
 bool AVarcoOperator::BuyMysteryWeapon(){
  if(bDowned||Points<950)return false;
  Points-=950;int32 Id=UVarcoEconomy::RollMysteryBox();
  return Id>=0 && EquipWeapon(Id);
+}
+
+void AVarcoOperator::StartFire(){
+ Fire(); if(!bDowned && GunId!=2 && GunId!=6)GetWorldTimerManager().SetTimer(FireTimer,this,&AVarcoOperator::Fire,UVarcoEconomy::Weapon(GunId).Interval,true);
+}
+void AVarcoOperator::StopFire(){GetWorldTimerManager().ClearTimer(FireTimer);}
+void AVarcoOperator::SwitchWeapon(){
+ if(bDowned||OtherGun==INDEX_NONE)return;
+ StopFire();GetWorldTimerManager().ClearTimer(ReloadTimer);
+ Swap(GunId,OtherGun);Swap(Ammo,OtherAmmo);Swap(Reserve,OtherReserve);
 }
