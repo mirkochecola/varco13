@@ -55,7 +55,8 @@ void AVarcoMission::Tick(float DeltaSeconds){
  auto* P=PC?Cast<AVarcoOperator>(PC->GetPawn()):nullptr;
  if(!P||!P->Inventory)continue;
  FVarcoDepot& Depot=I==0?Save->Alfa:Save->Bravo;
- for(const auto& Item:P->Inventory->Items){
+ TArray<FVarcoItem> Extracted=P->Inventory->Items;Extracted.Append(P->Inventory->Pockets);
+ for(const auto& Item:Extracted){
  if(Item.Id==7)Depot.Wallet+=250;
  else if(Item.Id>=0&&Item.Id<=8&&Depot.Items.Num()<96)Depot.Items.Add(Item.Id);
  }
