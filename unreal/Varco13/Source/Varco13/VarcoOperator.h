@@ -20,6 +20,10 @@ public:
  UPROPERTY(BlueprintReadOnly) bool bDowned=false;
  virtual float TakeDamage(float Damage, FDamageEvent const& Event, AController* Instigator, AActor* Causer) override;
  void Award(int32 Value);
+ UPROPERTY(BlueprintReadOnly) int32 GunId=6;
+ UFUNCTION(BlueprintCallable) bool EquipWeapon(int32 Id);
+ UFUNCTION(BlueprintCallable) bool BuyMysteryWeapon();
+ UFUNCTION(BlueprintCallable) FString WeaponName() const;
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly) TObjectPtr<UVarcoInventory> Inventory;
  UFUNCTION(BlueprintCallable) bool UseItem(int32 Index);
  UPROPERTY(BlueprintReadOnly) float Food=85;
