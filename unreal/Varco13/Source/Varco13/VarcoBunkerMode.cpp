@@ -2,6 +2,7 @@
 #include "VarcoHUD.h"
 #include "VarcoGate.h"
 #include "VarcoPowerSwitch.h"
+#include "VarcoPerkMachine.h"
 #include "VarcoMysteryBox.h"
 #include "VarcoWaveDirector.h"
 #include "VarcoChaser.h"
@@ -64,6 +65,9 @@ void AVarcoBunkerMode::BeginPlay(){
  auto* L=Light(FVector(X,Y,260),FLinearColor(.65,.72,.8),350);
  if(L){L->GetPointLightComponent()->SetVisibility(false);Panel->PoweredLights.Add(L);}
  }
+ const int32 PerkIds[]={11,12,13,17};
+ const FVector PerkPositions[]={FVector(-2000,-1750,90),FVector(0,-1750,90),FVector(2000,-1750,90),FVector(-2000,1750,90)};
+ for(int32 N=0;N<4;++N){auto* M=GetWorld()->SpawnActor<AVarcoPerkMachine>(PerkPositions[N],FRotator::ZeroRotator);if(M){M->PerkId=PerkIds[N];M->Power=Panel;}}
  GetWorld()->SpawnActor<AVarcoMysteryBox>(FVector(500,1000,40),FRotator::ZeroRotator);
  if(!UGameplayStatics::HasOption(OptionsString,TEXT("Solo"))&&GetGameInstance()->GetNumLocalPlayers()<2){
  GetWorld()->SpawnActor<APlayerStart>(FVector(200,0,110),FRotator::ZeroRotator);UGameplayStatics::CreatePlayer(this,1,true);
