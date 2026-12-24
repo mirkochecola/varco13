@@ -23,7 +23,7 @@ void AVarcoOperator::SetupPlayerInputComponent(UInputComponent* I){
  Super::SetupPlayerInputComponent(I);
  I->BindAxis("Forward",this,&AVarcoOperator::Forward); I->BindAxis("Right",this,&AVarcoOperator::Right);
  I->BindAxis("Turn",this,&AVarcoOperator::Turn); I->BindAxis("Look",this,&AVarcoOperator::Look);
- I->BindAction("Interact",IE_Pressed,this,&AVarcoOperator::Interact);
+ I->BindAction("Interact",IE_Pressed,this,&AVarcoOperator::Interact); I->BindAction("Interact",IE_Released,this,&AVarcoOperator::EndInteract);
  I->BindAction("Fire",IE_Pressed,this,&AVarcoOperator::StartFire); I->BindAction("Fire",IE_Released,this,&AVarcoOperator::StopFire); I->BindAction("SwitchWeapon",IE_Pressed,this,&AVarcoOperator::SwitchWeapon); I->BindAction("Reload",IE_Pressed,this,&AVarcoOperator::Reload);
  I->BindAction("Torch",IE_Pressed,this,&AVarcoOperator::ToggleTorch);
  I->BindAction("Jump",IE_Pressed,this,&ACharacter::Jump); I->BindAction("Jump",IE_Released,this,&ACharacter::StopJumping);
@@ -50,11 +50,11 @@ void AVarcoOperator::Reload(){if(!bDowned && Ammo<UVarcoEconomy::Weapon(GunId).M
 void AVarcoOperator::FinishReload(){if(bDowned)return; int32 N=FMath::Min(UVarcoEconomy::Weapon(GunId).Magazine-Ammo,Reserve); Ammo+=N; Reserve-=N;}
 void AVarcoOperator::Award(int32 Value){Points+=Value;}
 float AVarcoOperator::TakeDamage(float Damage, FDamageEvent const& Event,AController* Instigator,AActor* Causer){
- if(bDowned)return 0; float Incoming=FMath::Max(0.f,Damage); float Absorbed=FMath::Min(Shield,Incoming); Shield-=Absorbed; float Applied=FMath::Clamp(Incoming-Absorbed,0.f,Health); Health-=Applied; if(Health<=0){bDowned=true;StopFire();GetWorldTimerManager().ClearTimer(ReloadTimer);GetCharacterMovement()->DisableMovement();}return Applied;
+ if(bDowned)return 0; float Incoming=FMath::Max(0.f,Damage); float Absorbed=FMath::Min(Shield,Incoming); Shield-=Absorbed; float Applied=FMath::Clamp(Incoming-Absorbed,0.f,Health); Health-=Applied; if(Health<=0){bDowned=true;EndInteract();StopFire();GetWorldTimerManager().ClearTimer(ReloadTimer);GetCharacterMovement()->DisableMovement();}return Applied;
 }
 void AVarcoOperator::Interact(){
  if(bDowned)return;
- for(TActorIterator<AVarcoOperator> It(GetWorld());It;++It){auto* Ally=*It; if(Ally!=this && Ally->bDowned && FVector::DistSquared(GetActorLocation(),Ally->GetActorLocation())<FMath::Square(180.f)){Ally->bDowned=false;Ally->Health=50;Ally->GetCharacterMovement()->SetMovementMode(MOVE_Walking);return;}}
+ for(TActorIterator<AVarcoOperator> It(GetWorld());It;++It){auto* Ally=*It; if(Ally!=this && Ally->bDowned && FVector::DistSquared(GetActorLocation(),Ally->GetActorLocation())<FMath::Square(180.f)){ReviveTarget=Ally;GetWorldTimerManager().SetTimer(ReviveTimer,this,&AVarcoOperator::CompleteRevive,3.f,false);return;}}
  FHitResult Hit; FCollisionQueryParams Params;Params.AddIgnoredActor(this);
  FVector Start=Camera->GetComponentLocation();
  if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+Camera->GetForwardVector()*250,ECC_Visibility,Params))
@@ -96,4 +96,12 @@ void AVarcoOperator::SwitchWeapon(){
  if(bDowned||OtherGun==INDEX_NONE)return;
  StopFire();GetWorldTimerManager().ClearTimer(ReloadTimer);
  Swap(GunId,OtherGun);Swap(Ammo,OtherAmmo);Swap(Reserve,OtherReserve);
+}
+
+void AVarcoOperator::EndInteract(){GetWorldTimerManager().ClearTimer(ReviveTimer);ReviveTarget.Reset();}
+void AVarcoOperator::CompleteRevive(){
+ auto* Ally=ReviveTarget.Get();
+ if(!bDowned && IsValid(Ally) && Ally->bDowned && FVector::DistSquared(GetActorLocation(),Ally->GetActorLocation())<=FMath::Square(180.f)){
+ Ally->bDowned=false;Ally->Health=50;Ally->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+ }EndInteract();
 }
