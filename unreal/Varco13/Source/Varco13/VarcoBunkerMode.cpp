@@ -1,5 +1,6 @@
 #include "VarcoBunkerMode.h"
 #include "VarcoHUD.h"
+#include "VarcoWallWeapon.h"
 #include "VarcoFusionStation.h"
 #include "VarcoHazardZone.h"
 #include "VarcoNBCStation.h"
@@ -128,6 +129,8 @@ void AVarcoBunkerMode::BeginPlay(){
  const int32 PerkIds[]={11,12,13,17};
  const FVector PerkPositions[]={FVector(-2000,-1750,90),FVector(0,-1750,90),FVector(2000,-1750,90),FVector(-2000,1750,90)};
  for(int32 N=0;N<4;++N){auto* M=GetWorld()->SpawnActor<AVarcoPerkMachine>(PerkPositions[N],FRotator::ZeroRotator);if(M){M->PerkId=PerkIds[N];M->Power=Panel;}}
+ const int32 RackIds[]={6,1,2,0,3,4,5};const int32 RackPrices[]={500,1000,1250,1500,2000,2500,3500};
+ for(int32 N=0;N<7;++N){auto* Rack=GetWorld()->SpawnActor<AVarcoWallWeapon>(FVector(-2400+800*N,N%2? -280:280,85),FRotator::ZeroRotator);if(Rack){Rack->WeaponId=RackIds[N];Rack->Price=RackPrices[N];}}
  GetWorld()->SpawnActor<AVarcoMysteryBox>(FVector(500,1000,40),FRotator::ZeroRotator);
  if(!UGameplayStatics::HasOption(OptionsString,TEXT("Solo"))&&GetGameInstance()->GetNumLocalPlayers()<2){
  GetWorld()->SpawnActor<APlayerStart>(FVector(200,0,110),FRotator::ZeroRotator);UGameplayStatics::CreatePlayer(this,1,true);
