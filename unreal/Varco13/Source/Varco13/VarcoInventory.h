@@ -14,6 +14,9 @@ class VARCO13_API UVarcoInventory:public UActorComponent {
  GENERATED_BODY()
 public:
  UPROPERTY(BlueprintReadOnly) TArray<FVarcoItem> Items;
+ UPROPERTY(BlueprintReadOnly) TArray<FVarcoItem> Pockets;
+ UFUNCTION(BlueprintCallable) bool TransferPocket(int32 Index,bool bToPocket);
+ UFUNCTION(BlueprintPure) float CarriedWeight() const;
  UFUNCTION(BlueprintCallable) bool Pickup(int32 Id);
  UFUNCTION(BlueprintCallable) bool MoveItem(int32 Index,FIntPoint Position,bool Rotate);
  UFUNCTION(BlueprintCallable) bool RemoveItem(int32 Index);
