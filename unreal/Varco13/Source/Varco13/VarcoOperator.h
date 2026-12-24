@@ -1,0 +1,27 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Character.h"
+#include "VarcoOperator.generated.h"
+class UCameraComponent;
+class USpotLightComponent;
+UCLASS()
+class VARCO13_API AVarcoOperator : public ACharacter {
+ GENERATED_BODY()
+public:
+ AVarcoOperator();
+ virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
+ UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<UCameraComponent> Camera;
+ UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<USpotLightComponent> Torch;
+ UPROPERTY(BlueprintReadOnly) int32 Ammo=8;
+ UPROPERTY(BlueprintReadOnly) int32 Reserve=64;
+ UPROPERTY(BlueprintReadOnly) int32 Points=0;
+ UPROPERTY(BlueprintReadOnly) float Health=100;
+ UPROPERTY(BlueprintReadOnly) bool bDowned=false;
+ virtual float TakeDamage(float Damage, FDamageEvent const& Event, AController* Instigator, AActor* Causer) override;
+ void Award(int32 Value);
+private:
+ void Forward(float V); void Right(float V); void Turn(float V); void Look(float V);
+ void Fire(); void Reload(); void FinishReload(); void ToggleTorch(); void Sprint(); void Walk();
+ FTimerHandle ReloadTimer;
+ double NextShot=0;
+};
