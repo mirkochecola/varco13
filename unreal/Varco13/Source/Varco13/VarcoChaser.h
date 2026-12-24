@@ -11,5 +11,8 @@ public:
 private:
  float AttackCooldown=0;
  float RetargetClock=0;
+ float PathClock=0;
+ TArray<FVector> Route;
+ int32 RouteIndex=0;
  TWeakObjectPtr<class AVarcoOperator> CachedTarget;
 };
