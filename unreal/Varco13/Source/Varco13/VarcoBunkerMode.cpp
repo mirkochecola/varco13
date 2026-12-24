@@ -88,6 +88,7 @@ void AVarcoBunkerMode::BeginPlay(){
  Station(FVector(800,1000,60),EVarcoObjective::Hospital);
  Station(FVector(-400,220,-540),EVarcoObjective::NBC);
  Station(FVector(-2600,-220,-540),EVarcoObjective::Reactor);
+ Station(Mission->EvacLocation,EVarcoObjective::Evacuation);
  }
  Block(FVector(0,0,350),FVector(60,40,1));
  for(float Y:{-2000.f,2000.f})Block(FVector(0,Y,150),FVector(60,.3,3));
