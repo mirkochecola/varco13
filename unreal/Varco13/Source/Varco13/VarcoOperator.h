@@ -4,6 +4,7 @@
 #include "VarcoOperator.generated.h"
 class UCameraComponent;
 class UVarcoInventory;
+class UVarcoSurvival;
 class USpotLightComponent;
 UCLASS()
 class VARCO13_API AVarcoOperator : public ACharacter {
@@ -27,6 +28,7 @@ public:
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly) TObjectPtr<UVarcoInventory> Inventory;
  UFUNCTION(BlueprintCallable) bool UseItem(int32 Index);
  UPROPERTY(BlueprintReadOnly) float Food=85;
+ UPROPERTY(VisibleAnywhere,BlueprintReadOnly) TObjectPtr<UVarcoSurvival> Survival;
  UPROPERTY(BlueprintReadOnly) float Infection=0;
  UPROPERTY(BlueprintReadOnly) float Shield=0;
 private:
