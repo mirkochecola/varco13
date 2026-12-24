@@ -43,6 +43,7 @@ public:
  float DamageMultiplier() const;
  UFUNCTION(BlueprintCallable) bool EquipWeapon(int32 Id);
  UFUNCTION(BlueprintCallable) bool BuyMysteryWeapon();
+ UFUNCTION(BlueprintCallable) bool BuyWallWeapon(int32 Id,int32 Price);
  UFUNCTION(BlueprintCallable) FString WeaponName() const;
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly) TObjectPtr<UVarcoInventory> Inventory;
  UFUNCTION(BlueprintCallable) bool UseItem(int32 Index);
