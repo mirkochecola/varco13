@@ -9,6 +9,11 @@ class VARCO13_API AVarcoMission:public AActor {
  GENERATED_BODY()
 public:
  AVarcoMission();
+ virtual void Tick(float DeltaSeconds) override;
+ UPROPERTY(EditAnywhere) FVector KeeperSpawn=FVector(2600,0,100);
+ UPROPERTY(EditAnywhere) FVector UploadLocation=FVector(400,-220,60);
+ UPROPERTY(BlueprintReadOnly) bool bUploadStarted=false;
+ UPROPERTY(BlueprintReadOnly) bool bKeeperSpawned=false;
  UPROPERTY(BlueprintReadOnly) EVarcoObjective Objective=EVarcoObjective::Radio;
  UPROPERTY(BlueprintReadOnly) float HoldProgress=0;
  UPROPERTY(BlueprintReadOnly) TArray<int32> ReceiverOrder;
