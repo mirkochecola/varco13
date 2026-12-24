@@ -12,6 +12,9 @@ public:
  UPROPERTY(EditAnywhere,BlueprintReadWrite) bool bCoop=false;
  UPROPERTY(BlueprintReadOnly) int32 Wave=0;
  UPROPERTY(BlueprintReadOnly) int32 Remaining=0;
+ UPROPERTY(BlueprintReadOnly) bool bGameOver=false;
+ UPROPERTY(BlueprintReadOnly) bool bIntermission=false;
+ UPROPERTY(BlueprintReadOnly) int32 AliveEnemies=0;
  UFUNCTION(BlueprintCallable) void StartWaves();
 private:
  FTimerHandle Timer;
