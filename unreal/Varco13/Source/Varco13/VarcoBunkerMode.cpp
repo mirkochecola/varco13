@@ -8,6 +8,8 @@
 #include "Engine/GameInstance.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/PointLight.h"
 #include "Components/PointLightComponent.h"
@@ -17,9 +19,10 @@ AVarcoBunkerMode::AVarcoBunkerMode(){HUDClass=AVarcoHUD::StaticClass();}
 void AVarcoBunkerMode::BeginPlay(){
  Super::BeginPlay();
  auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));if(!Cube)return;
- auto Block=[&](FVector P,FVector S){
+ auto* BaseMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+ auto Block=[&](FVector P,FVector S,FLinearColor Tint=FLinearColor(.24f,.25f,.24f)){
  auto* A=GetWorld()->SpawnActor<AStaticMeshActor>(P,FRotator::ZeroRotator);
- if(A){auto* C=A->GetStaticMeshComponent();C->SetMobility(EComponentMobility::Movable);C->SetStaticMesh(Cube);C->SetWorldScale3D(S);C->SetCollisionProfileName(TEXT("BlockAll"));}
+ if(A){auto* C=A->GetStaticMeshComponent();C->SetMobility(EComponentMobility::Movable);C->SetStaticMesh(Cube);C->SetWorldScale3D(S);C->SetCollisionProfileName(TEXT("BlockAll"));if(BaseMaterial){auto* M=UMaterialInstanceDynamic::Create(BaseMaterial,C);if(M){M->SetVectorParameterValue(TEXT("Color"),Tint);C->SetMaterial(0,M);}}}
  };
  auto Light=[&](FVector P,FLinearColor Color,float Intensity){
  auto* A=GetWorld()->SpawnActor<APointLight>(P,FRotator::ZeroRotator);
@@ -38,12 +41,23 @@ void AVarcoBunkerMode::BeginPlay(){
  }
  }
  for(float X:{-1000.f,1000.f})for(float Y:{-1175.f,1175.f})Block(FVector(X,Y,150),FVector(.3,16.5,3));
+ // Structural columns, storage racks and industrial equipment; keep corridor clear.
+ for(float X:{-2400.f,-1200.f,1200.f,2400.f})for(float Y:{-1850.f,1850.f}){
+ Block(FVector(X,Y,150),FVector(.55,.55,3));
+ Block(FVector(X,Y*.75f,45),FVector(1.5,.65,.9),FLinearColor(.16f,.19f,.15f));
+ }
+ for(float X:{-2500.f,-1500.f,1500.f,2500.f})for(float Y:{-300.f,300.f})
+ Block(FVector(X,Y,285),FVector(8,.12,.12),FLinearColor(.25f,.12f,.07f));
+ for(float Y:{-1550.f,1550.f})for(float X:{-700.f,700.f})
+ Block(FVector(X,Y,65),FVector(.7,1.8,1.3),FLinearColor(.18f,.21f,.22f));
  int32 Prices[]={750,1250,1750,2500,5000};int32 I=0;
  for(float Y:{-350.f,350.f})for(float X:{-2000.f,0.f,2000.f}){
  if(I<5){auto* G=GetWorld()->SpawnActor<AVarcoGate>(FVector(X,Y,140),FRotator(0,90,0));if(G){G->Price=Prices[I];G->SetActorScale3D(FVector(.25,3,2.8));}++I;}
  }
  for(float X:{-2400.f,-1200.f,0.f,1200.f,2400.f})Light(FVector(X,0,260),FLinearColor(1,.08,.03),220);
  Light(FVector(0,200,260),FLinearColor(.65,.75,1),450);
+ Light(FVector(-2000,-1100,260),FLinearColor(.55,.65,.8),280);
+ Light(FVector(2000,1100,260),FLinearColor(.7,.85,.65),180);
  GetWorld()->SpawnActor<AVarcoMysteryBox>(FVector(500,1000,40),FRotator::ZeroRotator);
  if(!UGameplayStatics::HasOption(OptionsString,TEXT("Solo"))&&GetGameInstance()->GetNumLocalPlayers()<2){
  GetWorld()->SpawnActor<APlayerStart>(FVector(200,0,110),FRotator::ZeroRotator);UGameplayStatics::CreatePlayer(this,1,true);
