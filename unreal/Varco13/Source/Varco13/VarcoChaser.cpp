@@ -23,13 +23,17 @@ AVarcoChaser::AVarcoChaser(){
 void AVarcoChaser::Tick(float Dt){
  Super::Tick(Dt); if(bDead)return;
  AttackCooldown=FMath::Max(0.f,AttackCooldown-Dt);
- AVarcoOperator* Target=nullptr; float Best=MAX_flt;
+ RetargetClock-=Dt;
+ auto* Target=CachedTarget.Get();
+ if(RetargetClock<=0 || !Target || Target->bDowned){
+ RetargetClock=.25f;Target=nullptr;float Best=MAX_flt;
  for(auto It=GetWorld()->GetPlayerControllerIterator();It;++It){
  auto* PC=It->Get();auto* P=PC?Cast<AVarcoOperator>(PC->GetPawn()):nullptr;
  if(!P||P->bDowned)continue;
  float D=FVector::DistSquared(P->GetActorLocation(),GetActorLocation());
  if(D<Best){Best=D;Target=P;}
  }
+ CachedTarget=Target;}
  if(!Target)return;
  FVector Delta=Target->GetActorLocation()-GetActorLocation(); Delta.Z=0;
  if(Delta.SizeSquared()>FMath::Square(140.f)){AddMovementInput(Delta.GetSafeNormal(),1.f,true);return;}
