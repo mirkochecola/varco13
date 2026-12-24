@@ -23,7 +23,7 @@ bool AVarcoMission::UpdateHold(float Seconds,bool bTeamPresent,int32 CompletedWa
  bool bUpload=Objective==EVarcoObjective::Upload;
  if(!bUpload && (Objective!=EVarcoObjective::Evacuation || CompletedWaves<5))return false;
  HoldProgress+=Seconds;
- if(HoldProgress<(bUpload?18.f:20.f))return false;
+ if(HoldProgress<(bUpload?30.f:20.f))return false;
  Objective=bUpload?EVarcoObjective::Pumps:EVarcoObjective::Complete;HoldProgress=0;return true;
 }
 void AVarcoMission::Tick(float DeltaSeconds){
