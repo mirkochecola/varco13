@@ -8,4 +8,4 @@ FVarcoWeaponStats UVarcoEconomy::Weapon(int32 Id){
 }
 int32 UVarcoEconomy::GatePrice(int32 Id){const int32 P[]={750,1250,1750,2500,5000};return Id>=0&&Id<5?P[Id]:-1;}
 int32 UVarcoEconomy::RollMysteryBox(){return FMath::FRand()<.2f?-1:FMath::RandRange(0,6);}
-int32 UVarcoEconomy::PerkPrice(int32 Id){switch(Id){case 11:return 650;case 12:return 500;case 13:return 800;default:return -1;}}
+int32 UVarcoEconomy::PerkPrice(int32 Id){switch(Id){case 11:return 3000;case 12:return 2500;case 13:return 3500;case 17:return 2000;default:return -1;}}
