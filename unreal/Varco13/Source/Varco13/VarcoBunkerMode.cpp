@@ -79,6 +79,10 @@ void AVarcoBunkerMode::BeginPlay(){
  Station(FVector(-2000,-900,60),EVarcoObjective::Receivers,7);
  Station(FVector(0,-900,60),EVarcoObjective::Receivers,8);
  Station(FVector(2000,-900,60),EVarcoObjective::Receivers,9);
+ Station(FVector(2500,220,60),EVarcoObjective::RecoverCore);
+ Station(FVector(400,-220,60),EVarcoObjective::InsertCore);
+ Station(FVector(400,220,60),EVarcoObjective::Upload);
+ Mission->UploadLocation=FVector(400,220,60);
  Station(FVector(-1800,220,-540),EVarcoObjective::Pumps);
  Station(FVector(-2400,-220,60),EVarcoObjective::Antenna);
  Station(FVector(800,1000,60),EVarcoObjective::Hospital);
