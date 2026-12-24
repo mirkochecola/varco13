@@ -11,6 +11,7 @@ class VARCO13_API AVarcoOperator : public ACharacter {
  GENERATED_BODY()
 public:
  AVarcoOperator();
+ virtual void Tick(float DeltaSeconds) override;
  virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
  UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<UCameraComponent> Camera;
  UPROPERTY(VisibleAnywhere, BlueprintReadOnly) TObjectPtr<USpotLightComponent> Torch;
@@ -43,4 +44,5 @@ private:
  FTimerHandle ReloadTimer, FireTimer;
  int32 OtherGun=INDEX_NONE, OtherAmmo=0, OtherReserve=0;
  double NextShot=0;
+ double LastDamageTime=0;
 };
