@@ -56,6 +56,8 @@ protected:
 private:
  UPROPERTY() TObjectPtr<class USkeletalMeshComponent> FPSArms;
  UPROPERTY() TObjectPtr<class UStaticMeshComponent> FPSWeapon;
+ UPROPERTY() TObjectPtr<class USkeletalMeshComponent> FPSDemoWeapon;
+ bool bDemoArms=false;
  UPROPERTY() TObjectPtr<class UStaticMeshComponent> FPSGrip;
  UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> FPSAnimations;
  int32 FPSState=INDEX_NONE;
