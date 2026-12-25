@@ -17,8 +17,8 @@ AVarcoChaser::AVarcoChaser(){
  bUseControllerRotationYaw=false;
  auto* Body=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlaceholderBody"));
  Body->SetupAttachment(GetCapsuleComponent());
- static ConstructorHelpers::FObjectFinder<UStaticMesh> Mesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
- if(Mesh.Succeeded())Body->SetStaticMesh(Mesh.Object);
+ static ConstructorHelpers::FObjectFinder<UStaticMesh> BodyMeshAsset(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+ if(BodyMeshAsset.Succeeded())Body->SetStaticMesh(BodyMeshAsset.Object);
  Body->SetRelativeScale3D(FVector(.55,.55,1.65));
  Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
