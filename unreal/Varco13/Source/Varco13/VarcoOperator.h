@@ -51,7 +51,17 @@ public:
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly) TObjectPtr<UVarcoSurvival> Survival;
  UPROPERTY(BlueprintReadOnly) float Infection=0;
  UPROPERTY(BlueprintReadOnly) float Shield=0;
+protected:
+ virtual void BeginPlay() override;
 private:
+ UPROPERTY() TObjectPtr<class USkeletalMeshComponent> FPSArms;
+ UPROPERTY() TObjectPtr<class UStaticMeshComponent> FPSWeapon;
+ UPROPERTY() TObjectPtr<class UStaticMeshComponent> FPSGrip;
+ UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> FPSAnimations;
+ int32 FPSState=INDEX_NONE;
+ float VisualKick=0.f;
+ double FireVisualUntil=0;
+ void UpdateFPS(float Dt);
  void Forward(float V); void Right(float V); void Turn(float V); void Look(float V);
  void EndInteract(); void CompleteRevive();
  TWeakObjectPtr<AVarcoOperator> ReviveTarget;
