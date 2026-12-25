@@ -1,4 +1,9 @@
 #include "VarcoOperator.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "Animation/AnimSequence.h"
 #include "VarcoEconomy.h"
 #include "VarcoInventory.h"
 #include "VarcoSaveGame.h"
@@ -29,6 +34,12 @@ AVarcoOperator::AVarcoOperator(){
  Inventory=CreateDefaultSubobject<UVarcoInventory>(TEXT("Inventory"));
  Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
  Camera->SetupAttachment(GetRootComponent()); Camera->SetRelativeLocation(FVector(0,0,64)); Camera->bUsePawnControlRotation=true;
+ FPSArms=CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FPSArms"));
+ FPSArms->SetupAttachment(Camera);FPSArms->SetOnlyOwnerSee(true);FPSArms->SetCollisionEnabled(ECollisionEnabled::NoCollision);FPSArms->SetCastShadow(false);
+ FPSWeapon=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FPSWeapon"));
+ FPSWeapon->SetupAttachment(Camera);FPSWeapon->SetOnlyOwnerSee(true);FPSWeapon->SetCollisionEnabled(ECollisionEnabled::NoCollision);FPSWeapon->SetCastShadow(false);
+ FPSGrip=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FPSGrip"));
+ FPSGrip->SetupAttachment(FPSWeapon);FPSGrip->SetOnlyOwnerSee(true);FPSGrip->SetCollisionEnabled(ECollisionEnabled::NoCollision);FPSGrip->SetCastShadow(false);
  Torch=CreateDefaultSubobject<USpotLightComponent>(TEXT("Torch")); Torch->SetupAttachment(Camera); Torch->SetVisibility(false); Torch->SetIntensity(2500); Torch->SetAttenuationRadius(1800);
  GetCharacterMovement()->MaxWalkSpeed=412;
 }
@@ -53,6 +64,7 @@ void AVarcoOperator::ToggleTorch(){Torch->ToggleVisibility();}
 void AVarcoOperator::Fire(){
  if(bDowned || GetWorldTimerManager().IsTimerActive(ReloadTimer) || GetWorld()->GetTimeSeconds()<NextShot)return;
  if(Ammo<=0){Reload();return;}
+ VisualKick=1.f;FireVisualUntil=GetWorld()->GetTimeSeconds()+.16;
  --Ammo; NextShot=GetWorld()->GetTimeSeconds()+UVarcoEconomy::Weapon(GunId).Interval;
  FHitResult Hit; FCollisionQueryParams Params; Params.AddIgnoredActor(this);
  const FVector Start=Camera->GetComponentLocation();
@@ -153,6 +165,7 @@ void AVarcoOperator::Tick(float DeltaSeconds){Super::Tick(DeltaSeconds);
  const FVector Offset(0,FMath::Sin(BobPhase*.5f)*1.8f*Motion,64.f+FMath::Sin(BobPhase)*2.2f*Motion);
  Camera->SetRelativeLocation(FMath::VInterpTo(Camera->GetRelativeLocation(),Offset,DeltaSeconds,12.f));
  Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView,bAiming?72.f:95.f,DeltaSeconds,12.f));
+ UpdateFPS(DeltaSeconds);
  if(!bDowned&&Perks.Contains(17)&&GetWorld()->GetTimeSeconds()-LastDamageTime>=5.0)Health=FMath::Min(MaxHealth,Health+7.f*DeltaSeconds);}
 
 namespace {
@@ -201,4 +214,33 @@ bool AVarcoOperator::BuyWallWeapon(int32 Id,int32 Price){
  const int32 Mag=UVarcoEconomy::Weapon(Id).Magazine;
  if(GunId==Id||OtherGun==Id){const bool Active=GunId==Id;int32& Stock=Active?Reserve:OtherReserve;const int32 Level=Active?FusionLevel:OtherFusionLevel;const int32 Cost=Level>0?4500:Price/2;if(Points<Cost||Stock>=Mag*4)return false;Points-=Cost;Stock=Mag*4;return true;}
  if(Points<Price||!EquipWeapon(Id))return false;Points-=Price;return true;
+}
+
+void AVarcoOperator::BeginPlay(){
+ Super::BeginPlay();
+ if(auto* Arms=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/VarcoAssets/Arms/SK_Arms.SK_Arms")))FPSArms->SetSkeletalMesh(Arms);
+ const TCHAR* Names[]={TEXT("Idle"),TEXT("AimPose"),TEXT("run"),TEXT("Reload"),TEXT("IdleFIre"),TEXT("AimFire")};
+ for(const TCHAR* Name:Names){const FString Path=FString::Printf(TEXT("/Game/VarcoAssets/Arms/%s.%s"),Name,Name);FPSAnimations.Add(LoadObject<UAnimSequence>(nullptr,*Path));}
+ auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
+ FPSWeapon->SetStaticMesh(Cube);FPSGrip->SetStaticMesh(Cube);
+ FPSWeapon->SetRelativeScale3D(FVector(.20,.045,.055));
+ FPSGrip->SetRelativeLocation(FVector(-.25,0,-.8));FPSGrip->SetRelativeScale3D(FVector(.28,.85,1.7));FPSGrip->SetRelativeRotation(FRotator(0,0,0));
+}
+void AVarcoOperator::UpdateFPS(float Dt){
+ const bool Reloading=GetWorldTimerManager().IsTimerActive(ReloadTimer);
+ const bool Shooting=GetWorld()->GetTimeSeconds()<FireVisualUntil;
+ const bool Running=GetVelocity().Size2D()>450.f;
+ const int32 State=Reloading?3:(Shooting?(bAiming?5:4):(bAiming?1:(Running?2:0)));
+ if(State!=FPSState){
+ FPSState=State;
+ if(FPSAnimations.IsValidIndex(State)&&FPSAnimations[State])FPSArms->PlayAnimation(FPSAnimations[State].Get(),State<3);
+ }
+ VisualKick=FMath::FInterpTo(VisualKick,0.f,Dt,15.f);
+ const FVector Base=bAiming?FVector(32,0,-7):FVector(32,13,-15);
+ const FVector Pos=Base+FVector(-VisualKick*4,0,Reloading?-12.f:(Running?-6.f:0.f));
+ FPSArms->SetRelativeLocation(FMath::VInterpTo(FPSArms->GetRelativeLocation(),Pos,Dt,15.f));
+ FPSArms->SetRelativeRotation(FRotator(VisualKick*5.f,-90,0));
+ FPSWeapon->SetRelativeLocation(FMath::VInterpTo(FPSWeapon->GetRelativeLocation(),Pos+FVector(16,0,5),Dt,15.f));
+ FPSWeapon->SetRelativeRotation(FRotator(VisualKick*5.f,0,0));
+ FPSArms->SetVisibility(!bDowned);FPSWeapon->SetVisibility(!bDowned,true);
 }
