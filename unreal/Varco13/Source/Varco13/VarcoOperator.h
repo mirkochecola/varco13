@@ -62,6 +62,12 @@ private:
  float VisualKick=0.f;
  double FireVisualUntil=0;
  void UpdateFPS(float Dt);
+ UPROPERTY() TObjectPtr<class UStaticMesh> AKVisual;
+ UPROPERTY() TObjectPtr<class UStaticMesh> PistolVisual;
+ UPROPERTY() TObjectPtr<class UPointLightComponent> MuzzleLight;
+ UPROPERTY() TObjectPtr<class USoundBase> RifleShot;
+ UPROPERTY() TObjectPtr<class USoundBase> PistolShot;
+ void ShotEffects(const FVector& End);
  void Forward(float V); void Right(float V); void Turn(float V); void Look(float V);
  void EndInteract(); void CompleteRevive();
  TWeakObjectPtr<AVarcoOperator> ReviveTarget;
