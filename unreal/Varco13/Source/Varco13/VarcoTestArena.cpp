@@ -26,7 +26,7 @@ void AVarcoTestArena::BeginPlay(){
  Block(FVector(1200,0,150),FVector(1,24,3));Block(FVector(-1200,0,150),FVector(1,24,3));
  Block(FVector(0,1200,150),FVector(24,1,3));Block(FVector(0,-1200,150),FVector(24,1,3));
  auto* Light=GetWorld()->SpawnActor<APointLight>(FVector(0,0,270),FRotator::ZeroRotator);
- if(Light){Light->GetPointLightComponent()->SetMobility(EComponentMobility::Movable);Light->GetPointLightComponent()->SetIntensity(15000);Light->GetPointLightComponent()->SetAttenuationRadius(2400);}
+ if(Light)if(auto* C=Light->FindComponentByClass<UPointLightComponent>()){C->SetMobility(EComponentMobility::Movable);C->SetIntensity(15000);C->SetAttenuationRadius(2400);}
  auto* Gate=GetWorld()->SpawnActor<AVarcoGate>(FVector(400,0,140),FRotator::ZeroRotator);
  if(Gate)Gate->Price=750;
  GetWorld()->SpawnActor<AVarcoMysteryBox>(FVector(-400,200,40),FRotator::ZeroRotator);
