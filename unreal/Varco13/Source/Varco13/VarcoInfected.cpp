@@ -11,7 +11,10 @@ AVarcoInfected::AVarcoInfected(){GetCapsuleComponent()->SetCollisionResponseToCh
 void AVarcoInfected::Configure(int32 Wave,int32 Variant,bool Boss){
  const float HP[]={1.f,.84f,1.86f}; const float Speed[]={1.f,1.62f,.79f};
  Variant=FMath::Clamp(Variant,0,2); Wave=FMath::Max(1,Wave); bBoss=Boss;
- Health=Boss?1260.f+Wave*104.f:(76.f+Wave*9.f)*HP[Variant];
+ const float W=static_cast<float>(Wave);
+ const float Late=FMath::Max(0.f,W-10.f);
+ const float BaseHealth=180.f+40.f*(W-1.f)+2.f*Late*Late+10.f*Late;
+ Health=Boss?FMath::Max(1260.f+W*104.f,BaseHealth*4.f):BaseHealth*HP[Variant];
  GetCharacterMovement()->MaxWalkSpeed=Boss?243.f:(134.f+Wave*14.f)*Speed[Variant];
 }
 void AVarcoInfected::ReceiveShot(AVarcoOperator* Shooter,float Damage,bool bHeadshot){
