@@ -36,7 +36,7 @@ void AVarcoBunkerMode::BeginPlay(){
  };
  auto Light=[&](FVector P,FLinearColor Color,float Intensity)->APointLight*{
  auto* A=GetWorld()->SpawnActor<APointLight>(P,FRotator::ZeroRotator);
- if(A){auto* C=A->GetPointLightComponent();C->SetMobility(EComponentMobility::Movable);C->SetLightColor(Color);C->SetIntensity(Intensity);C->SetAttenuationRadius(650);C->SetCastShadows(false);}return A;
+ if(A)if(auto* C=A->FindComponentByClass<UPointLightComponent>()){C->SetMobility(EComponentMobility::Movable);C->SetLightColor(Color);C->SetIntensity(Intensity);C->SetAttenuationRadius(650);C->SetCastShadows(false);}return A;
  };
  // 60 x 40 m single-floor blockout; central corridor along X.
  // Upper floor split around a stairwell at the eastern corridor end.
@@ -65,9 +65,9 @@ void AVarcoBunkerMode::BeginPlay(){
  for(float X:{-1000.f,1000.f})for(float Y:{-1175.f,1175.f})Block(FVector(X,Y,-350),FVector(.3,16.5,5));
  for(float X:{-2200.f,0.f,2200.f})for(float Y:{-1300.f,1300.f}){
  Block(FVector(X,Y,-500),FVector(1.2,1.2,2),FLinearColor(.12f,.18f,.15f));
- Light(FVector(X,Y,-180),FLinearColor(.65,.04,.025),160);
+ Light(FVector(X,Y,-180),FLinearColor(.65f,.04f,.025f),160);
  }
- Light(FVector(1500,0,-180),FLinearColor(.8,.13,.04),200);
+ Light(FVector(1500,0,-180),FLinearColor(.8f,.13f,.04f),200);
  for(float Y:{-1300.f,1300.f}){
  auto* Z=GetWorld()->SpawnActor<AVarcoHazardZone>(FVector(-2200,Y,-350),FRotator::ZeroRotator);
  if(Z)Z->Exposure=Y<0?1.5f:2.5f;
@@ -118,14 +118,14 @@ void AVarcoBunkerMode::BeginPlay(){
  for(float Y:{-350.f,350.f})for(float X:{-2000.f,0.f,2000.f}){
  if(I<5){auto* G=GetWorld()->SpawnActor<AVarcoGate>(FVector(X,Y,140),FRotator(0,90,0));if(G){G->Price=Prices[I];G->SetActorScale3D(FVector(.25,3,2.8));}++I;}
  }
- for(float X:{-2400.f,-1200.f,0.f,1200.f,2400.f})Light(FVector(X,0,260),FLinearColor(1,.08,.03),220);
- Light(FVector(0,200,260),FLinearColor(.65,.75,1),450);
- Light(FVector(-2000,-1100,260),FLinearColor(.55,.65,.8),280);
- Light(FVector(2000,1100,260),FLinearColor(.7,.85,.65),180);
+ for(float X:{-2400.f,-1200.f,0.f,1200.f,2400.f})Light(FVector(X,0,260),FLinearColor(1,.08f,.03f),220);
+ Light(FVector(0,200,260),FLinearColor(.65f,.75f,1),450);
+ Light(FVector(-2000,-1100,260),FLinearColor(.55f,.65f,.8f),280);
+ Light(FVector(2000,1100,260),FLinearColor(.7f,.85f,.65f),180);
  auto* Panel=GetWorld()->SpawnActor<AVarcoPowerSwitch>(FVector(2400,1600,130),FRotator::ZeroRotator);
  if(Panel)for(float X:{-2000.f,0.f,2000.f})for(float Y:{-1100.f,1100.f}){
- auto* L=Light(FVector(X,Y,260),FLinearColor(.65,.72,.8),350);
- if(L){L->GetPointLightComponent()->SetVisibility(false);Panel->PoweredLights.Add(L);}
+ auto* L=Light(FVector(X,Y,260),FLinearColor(.65f,.72f,.8f),350);
+ if(L){if(auto* C=L->FindComponentByClass<UPointLightComponent>())C->SetVisibility(false);Panel->PoweredLights.Add(L);}
  }
  auto* Fusion=GetWorld()->SpawnActor<AVarcoFusionStation>(FVector(-2100,180,-500),FRotator::ZeroRotator);if(Fusion)Fusion->Power=Panel;
  const int32 PerkIds[]={11,12,13,17,18,19,20,21};
