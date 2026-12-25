@@ -38,7 +38,7 @@ AVarcoOperator::AVarcoOperator(){
  Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
  Camera->SetupAttachment(GetRootComponent()); Camera->SetRelativeLocation(FVector(0,0,64)); Camera->bUsePawnControlRotation=true;
  FPSArms=CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FPSArms"));
- FPSArms->SetupAttachment(Camera);FPSArms->SetOnlyOwnerSee(true);FPSArms->SetCollisionEnabled(ECollisionEnabled::NoCollision);FPSArms->SetCastShadow(false);
+ FPSArms->SetupAttachment(Camera);FPSArms->SetOnlyOwnerSee(true);FPSArms->SetCollisionEnabled(ECollisionEnabled::NoCollision);FPSArms->SetCastShadow(false);FPSArms->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;FPSArms->bUseAttachParentBound=false;FPSArms->SetBoundsScale(3.f);
  FPSWeapon=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FPSWeapon"));
  FPSWeapon->SetupAttachment(Camera);FPSWeapon->SetOnlyOwnerSee(true);FPSWeapon->SetCollisionEnabled(ECollisionEnabled::NoCollision);FPSWeapon->SetCastShadow(false);
  FPSDemoWeapon=CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FPSDemoWeapon"));
@@ -229,7 +229,7 @@ bool AVarcoOperator::BuyWallWeapon(int32 Id,int32 Price){
 void AVarcoOperator::BeginPlay(){
  Super::BeginPlay();
  if(auto* Arms=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/VarcoAssets/Arms/SK_Arms.SK_Arms")))FPSArms->SetSkeletalMesh(Arms);
- const TCHAR* Names[]={TEXT("Idle"),TEXT("AimPose"),TEXT("run"),TEXT("Reload"),TEXT("IdleFIre"),TEXT("AimFire")};
+ const TCHAR* Names[]={TEXT("Idle"),TEXT("AimPose"),TEXT("run"),TEXT("Reload"),TEXT("IdleFire"),TEXT("AimFire")};
  for(const TCHAR* Name:Names){const FString Path=FString::Printf(TEXT("/Game/VarcoAssets/Arms/%s.%s"),Name,Name);FPSAnimations.Add(LoadObject<UAnimSequence>(nullptr,*Path));}
  if(!FPSArms->GetSkeletalMeshAsset() || !FPSAnimations[0]){
  if(auto* Demo=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/CT_Components/Demos/EpicContents/FirstPersonPack/FirstPersonArms/Character/Mesh/SK_Mannequin_Arms.SK_Mannequin_Arms"))){
@@ -238,7 +238,7 @@ void AVarcoOperator::BeginPlay(){
  for(const TCHAR* Name:DemoNames){const FString Path=FString::Printf(TEXT("/Game/CT_Components/Demos/EpicContents/FirstPersonPack/FirstPersonArms/Animations/%s.%s"),Name,Name);FPSAnimations.Add(LoadObject<UAnimSequence>(nullptr,*Path));}
  }}
  FPSDemoWeapon->SetSkeletalMesh(LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/CT_Components/Demos/EpicContents/FirstPersonPack/FPWeapon/Mesh/SK_FPGun.SK_FPGun")));
- UE_LOG(LogTemp,Warning,TEXT("VARCO FPS PATCH 04: Arms=%s DemoWeapon=%s"),*GetNameSafe(FPSArms->GetSkeletalMeshAsset()),*GetNameSafe(FPSDemoWeapon->GetSkeletalMeshAsset()));
+ UE_LOG(LogTemp,Warning,TEXT("VARCO FPS PATCH 05: Arms=%s DemoWeapon=%s"),*GetNameSafe(FPSArms->GetSkeletalMeshAsset()),*GetNameSafe(FPSDemoWeapon->GetSkeletalMeshAsset()));
  AKVisual=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/VarcoAssets/Weapons/SM_AK47.SM_AK47"));
  PistolVisual=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/VarcoAssets/Weapons/SM_DesertEagle.SM_DesertEagle"));
  RifleShot=LoadObject<USoundBase>(nullptr,TEXT("/Game/VarcoAssets/Audio/AK47Shot.AK47Shot"));
@@ -265,18 +265,25 @@ void AVarcoOperator::UpdateFPS(float Dt){
  if(FPSAnimations.IsValidIndex(State)&&FPSAnimations[State])FPSArms->PlayAnimation(FPSAnimations[State].Get(),State<3);
  }
  VisualKick=FMath::FInterpTo(VisualKick,0.f,Dt,15.f);
- const FVector Base=bAiming?FVector(32,0,-7):FVector(32,13,-15);
- const FVector Pos=Base+FVector(-VisualKick*4,0,Reloading?-12.f:(Running?-6.f:0.f));
- FPSArms->SetRelativeLocation(FMath::VInterpTo(FPSArms->GetRelativeLocation(),Pos,Dt,15.f));
- FPSArms->SetRelativeRotation(FRotator(VisualKick*5.f,-90,0));
- FPSWeapon->SetRelativeLocation(FMath::VInterpTo(FPSWeapon->GetRelativeLocation(),Pos+FVector(16,0,5),Dt,15.f));
- FPSWeapon->SetRelativeRotation(FRotator(VisualKick*5.f,0,0));
- if(bDemoArms){
- FPSArms->SetRelativeLocation(FVector(-.5f,-4.4f,-155.7f)+FVector(-VisualKick*3,0,Reloading?-8.f:0.f));
+ // The imported arms retain a full-body skeleton. Anchor the visible grip
+ // in camera space instead of treating the skeleton root as the grip.
+ const FVector GripTarget=(bAiming?FVector(43,0,-12):FVector(43,12,-20))+FVector(-VisualKick*3,0,Running?-6.f:0.f);
  FPSArms->SetRelativeRotation(FRotator(0,-90,0));
+ const FName Hand=FPSArms->GetBoneIndex(TEXT("hand_r"))!=INDEX_NONE?FName(TEXT("hand_r")):FName(TEXT("ik_hand_gun"));
+ FVector Grip=GripTarget;
+ if(FPSArms->GetBoneIndex(Hand)!=INDEX_NONE){
+ const FVector CurrentGrip=Camera->GetComponentTransform().InverseTransformPosition(FPSArms->GetSocketLocation(Hand));
+ const FVector Corrected=FPSArms->GetRelativeLocation()+GripTarget-CurrentGrip;
+ FPSArms->SetRelativeLocation(FMath::VInterpTo(FPSArms->GetRelativeLocation(),Corrected,Dt,20.f));
+ Grip=Camera->GetComponentTransform().InverseTransformPosition(FPSArms->GetSocketLocation(Hand));
+ }else{
+ FPSArms->SetRelativeLocation(FVector(0,0,-150));
  }
- FPSDemoWeapon->SetRelativeLocation(Pos+FVector(16,0,0));
- FPSDemoWeapon->SetRelativeRotation(FRotator(VisualKick*5.f,0,0));
+ FPSWeapon->SetRelativeLocation(Grip+FVector(8,0,3));
+ FPSWeapon->SetRelativeRotation(FRotator(VisualKick*4.f,0,0));
+ FPSDemoWeapon->SetRelativeLocation(Grip+FVector(0,0,3));
+ FPSDemoWeapon->SetRelativeRotation(FRotator(VisualKick*4.f,-90,0));
+ FPSDemoWeapon->SetRelativeScale3D(FVector(.65f));
  FPSDemoWeapon->SetVisibility(!bDowned&&bUseDemo);
  FPSArms->SetVisibility(!bDowned);FPSWeapon->SetVisibility(!bDowned&&!bUseDemo);FPSGrip->SetVisibility(!bDowned&&!bUseDemo&&!WeaponAsset);
 }
