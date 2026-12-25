@@ -1,0 +1,12 @@
+{
+  "FileVersion": 3,
+  "Category": "Games",
+  "Description": "Varco 13 Frequenza Zero - migration prototype",
+  "Modules": [
+    {
+      "Name": "Varco13",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+# Prototipo FPS
+Classi C++ iniziali: VarcoOperator (movimento, camera, torcia, sprint, pistola, ricarica, salute), VarcoInfected (salute, varianti, punti), VarcoGameMode (pawn). Non compilate. Per prova creare livello vuoto con pavimento, PlayerStart, World Settings GameMode Override VarcoGameMode, e piazzare VarcoInfected con mesh visibile. Non sono ancora implementati AI, spawn automatico, headshot, modelli, animazioni, HUD, input secondo giocatore. Input legacy provvisorio per ridurre dipendenze; migrare a Enhanced Input.

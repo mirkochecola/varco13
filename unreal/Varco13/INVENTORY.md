@@ -1,0 +1,2 @@
+# Inventario
+Componente VarcoInventory: griglia 6x4, dimensioni originali da bag.gd, inserimento automatico con rotazione, spostamento, controllo sovrapposizioni e rimozione. ID originali 0 Bende, 1 Garza, 2 Razione, 3 Cartucce, 4 Antidoto, 5 Piastra, 6 Fusibile, 7 Dati, 8 Kit medico. Non ancora collegato al personaggio, alla UI, alla corrente, al deposito o agli effetti consumabili. Rimozione non genera ancora bottino nel mondo. Test UE da eseguire.

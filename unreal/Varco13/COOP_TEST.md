@@ -1,0 +1,2 @@
+# Collaudo prioritario
+Usare VarcoDepotMode in un livello vuoto con PlayerStart. Verificare due visuali orizzontali, due HUD, tastiera e primo gamepad separati, rianimazione tenendo E/B per 3 s, annullamento al rilascio, porte pagabili con punti del compagno entro 250 cm, cassa 950. Testare anche avvio con opzione Solo. L'acquisto condiviso è provvisorio e immediato, non ancora la finestra originale di 22 secondi. Il supporto a due gamepad e tastiera condivisa richiede routing dedicato. Nessun test eseguito.
