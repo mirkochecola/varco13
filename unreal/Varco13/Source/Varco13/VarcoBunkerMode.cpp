@@ -28,6 +28,32 @@
 AVarcoBunkerMode::AVarcoBunkerMode(){HUDClass=AVarcoHUD::StaticClass();}
 void AVarcoBunkerMode::BeginPlay(){
  Super::BeginPlay();
+ // Imported Kino test level: use editor-placed starts, never generate bunker geometry.
+ if(GetWorld()->GetMapName().Contains(TEXT("Kino_Test"))){
+  TArray<AActor*> Starts;
+  UGameplayStatics::GetAllActorsOfClass(this,APlayerStart::StaticClass(),Starts);
+  AActor* Start=nullptr;
+  TArray<AActor*> EnemyStarts;
+  for(AActor* A:Starts){
+   if(A->ActorHasTag(FName(TEXT("ZombieSpawn"))))EnemyStarts.Add(A);
+   else if(!Start || A->ActorHasTag(FName(TEXT("KinoPlayer"))))Start=A;
+  }
+  if(!Start || EnemyStarts.Num()==0){UE_LOG(LogTemp,Warning,TEXT("Kino: place PlayerStart and ZombieSpawn tagged PlayerStarts"));return;}
+  if(!UGameplayStatics::HasOption(OptionsString,TEXT("Solo")) && GetGameInstance()->GetNumLocalPlayers()<2)
+   UGameplayStatics::CreatePlayer(this,1,true);
+  for(int32 I=0;I<GetGameInstance()->GetNumLocalPlayers();++I){
+   auto* PC=UGameplayStatics::GetPlayerController(this,I);if(!PC)continue;
+   const FVector Pos=Start->GetActorLocation()+Start->GetActorRightVector()*I*100.f;
+   if(!PC->GetPawn()){if(auto* P=GetWorld()->SpawnActor<AVarcoOperator>(Pos,Start->GetActorRotation()))PC->Possess(P);}
+   else PC->GetPawn()->SetActorLocationAndRotation(Pos,Start->GetActorRotation(),false,nullptr,ETeleportType::TeleportPhysics);
+   PC->SetControlRotation(Start->GetActorRotation());
+  }
+  auto* D=GetWorld()->SpawnActor<AVarcoWaveDirector>();if(!D)return;
+  D->EnemyClass=AVarcoChaser::StaticClass();D->bCoop=GetGameInstance()->GetNumLocalPlayers()>1;
+  for(AActor* A:EnemyStarts)D->SpawnPoints.Add(A);
+  D->StartWaves();return;
+ }
+
  auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));if(!Cube)return;
  auto* BaseMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
  auto Block=[&](FVector P,FVector S,FLinearColor Tint=FLinearColor(.24f,.25f,.24f)){
