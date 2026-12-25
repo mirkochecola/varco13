@@ -1,4 +1,7 @@
 #include "VarcoOperator.h"
+#include "Components/PointLightComponent.h"
+#include "Sound/SoundBase.h"
+#include "DrawDebugHelpers.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -40,6 +43,8 @@ AVarcoOperator::AVarcoOperator(){
  FPSWeapon->SetupAttachment(Camera);FPSWeapon->SetOnlyOwnerSee(true);FPSWeapon->SetCollisionEnabled(ECollisionEnabled::NoCollision);FPSWeapon->SetCastShadow(false);
  FPSGrip=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FPSGrip"));
  FPSGrip->SetupAttachment(FPSWeapon);FPSGrip->SetOnlyOwnerSee(true);FPSGrip->SetCollisionEnabled(ECollisionEnabled::NoCollision);FPSGrip->SetCastShadow(false);
+ MuzzleLight=CreateDefaultSubobject<UPointLightComponent>(TEXT("MuzzleLight"));
+ MuzzleLight->SetupAttachment(Camera);MuzzleLight->SetRelativeLocation(FVector(65,10,-10));MuzzleLight->SetIntensity(1800.f);MuzzleLight->SetAttenuationRadius(350.f);MuzzleLight->SetLightColor(FLinearColor(1.f,.55f,.15f));MuzzleLight->SetCastShadows(false);MuzzleLight->SetVisibility(false);
  Torch=CreateDefaultSubobject<USpotLightComponent>(TEXT("Torch")); Torch->SetupAttachment(Camera); Torch->SetVisibility(false); Torch->SetIntensity(2500); Torch->SetAttenuationRadius(1800);
  GetCharacterMovement()->MaxWalkSpeed=412;
 }
@@ -76,6 +81,7 @@ void AVarcoOperator::Fire(){
  const FVector End=Start+ShotDirection*1800.f;
  const bool bHit=GetWorld()->LineTraceSingleByChannel(Hit,Start,End,ECC_Visibility,Params);
  const FVector Center=bHit?Hit.ImpactPoint:End;
+ ShotEffects(Center);
  TArray<TWeakObjectPtr<AVarcoInfected>> Targets;
  for(TActorIterator<AVarcoInfected> It(GetWorld());It;++It)if(!It->bDead&&FVector::DistSquared(It->GetActorLocation(),Center)<=FMath::Square(450.f))Targets.Add(*It);
  for(auto& Target:Targets)if(auto* E=Target.Get()){
@@ -85,7 +91,9 @@ void AVarcoOperator::Fire(){
  }
  return;
  }
- if(GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+ShotDirection*6400,ECC_Visibility,Params)){
+ const bool bImpact=GetWorld()->LineTraceSingleByChannel(Hit,Start,Start+ShotDirection*6400,ECC_Visibility,Params);
+ ShotEffects(bImpact?Hit.ImpactPoint:Start+ShotDirection*6400.f);
+ if(bImpact){
  if(AVarcoInfected* Enemy=Cast<AVarcoInfected>(Hit.GetActor())) {const bool bHeadshot=Hit.ImpactPoint.Z>Enemy->GetActorLocation().Z+45.f;Enemy->ReceiveShot(this,UVarcoEconomy::Weapon(GunId).Damage*DamageMultiplier(),bHeadshot);}
  }
 }
@@ -221,12 +229,20 @@ void AVarcoOperator::BeginPlay(){
  if(auto* Arms=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/VarcoAssets/Arms/SK_Arms.SK_Arms")))FPSArms->SetSkeletalMesh(Arms);
  const TCHAR* Names[]={TEXT("Idle"),TEXT("AimPose"),TEXT("run"),TEXT("Reload"),TEXT("IdleFIre"),TEXT("AimFire")};
  for(const TCHAR* Name:Names){const FString Path=FString::Printf(TEXT("/Game/VarcoAssets/Arms/%s.%s"),Name,Name);FPSAnimations.Add(LoadObject<UAnimSequence>(nullptr,*Path));}
+ AKVisual=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/VarcoAssets/Weapons/SM_AK47.SM_AK47"));
+ PistolVisual=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/VarcoAssets/Weapons/SM_DesertEagle.SM_DesertEagle"));
+ RifleShot=LoadObject<USoundBase>(nullptr,TEXT("/Game/VarcoAssets/Audio/AK47Shot.AK47Shot"));
+ PistolShot=LoadObject<USoundBase>(nullptr,TEXT("/Game/VarcoAssets/Audio/PistolShot.PistolShot"));
  auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
  FPSWeapon->SetStaticMesh(Cube);FPSGrip->SetStaticMesh(Cube);
  FPSWeapon->SetRelativeScale3D(FVector(.20,.045,.055));
  FPSGrip->SetRelativeLocation(FVector(-.25,0,-.8));FPSGrip->SetRelativeScale3D(FVector(.28,.85,1.7));FPSGrip->SetRelativeRotation(FRotator(0,0,0));
 }
 void AVarcoOperator::UpdateFPS(float Dt){
+ auto* WeaponAsset=GunId==3?AKVisual.Get():(GunId==6?PistolVisual.Get():nullptr);
+ if(WeaponAsset){FPSWeapon->SetStaticMesh(WeaponAsset);FPSWeapon->SetRelativeScale3D(FVector(1));FPSGrip->SetVisibility(false);}
+ else {static UStaticMesh* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));FPSWeapon->SetStaticMesh(Cube);FPSWeapon->SetRelativeScale3D(FVector(.20,.045,.055));FPSGrip->SetVisibility(!bDowned);}
+ MuzzleLight->SetVisibility(!bDowned&&GetWorld()->GetTimeSeconds()<FireVisualUntil-.10);
  const bool Reloading=GetWorldTimerManager().IsTimerActive(ReloadTimer);
  const bool Shooting=GetWorld()->GetTimeSeconds()<FireVisualUntil;
  const bool Running=GetVelocity().Size2D()>450.f;
@@ -242,5 +258,11 @@ void AVarcoOperator::UpdateFPS(float Dt){
  FPSArms->SetRelativeRotation(FRotator(VisualKick*5.f,-90,0));
  FPSWeapon->SetRelativeLocation(FMath::VInterpTo(FPSWeapon->GetRelativeLocation(),Pos+FVector(16,0,5),Dt,15.f));
  FPSWeapon->SetRelativeRotation(FRotator(VisualKick*5.f,0,0));
- FPSArms->SetVisibility(!bDowned);FPSWeapon->SetVisibility(!bDowned,true);
+ FPSArms->SetVisibility(!bDowned);FPSWeapon->SetVisibility(!bDowned);
+}
+
+void AVarcoOperator::ShotEffects(const FVector& End){
+ const FVector Muzzle=Camera->GetComponentLocation()+Camera->GetForwardVector()*65.f+Camera->GetRightVector()*(bAiming?0.f:10.f)-Camera->GetUpVector()*8.f;
+ DrawDebugLine(GetWorld(),Muzzle,End,FColor(255,195,85),false,.045f,0,.65f);
+ if(auto* Shot=GunId==6?PistolShot.Get():RifleShot.Get())UGameplayStatics::PlaySoundAtLocation(this,Shot,Muzzle);
 }
